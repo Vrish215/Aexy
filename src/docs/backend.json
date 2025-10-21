@@ -1,0 +1,249 @@
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user in the Aexy application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the user entity."
+        },
+        "email": {
+          "type": "string",
+          "description": "Email address of the user.",
+          "format": "email"
+        },
+        "tier": {
+          "type": "string",
+          "description": "Subscription tier of the user (FREE, STANDARD, PREMIUM)."
+        },
+        "streak": {
+          "type": "number",
+          "description": "The user's daily practice streak."
+        },
+        "level": {
+          "type": "string",
+          "description": "The user's proficiency level."
+        },
+        "avatar": {
+            "type": "string",
+            "description": "URL to the user's avatar image."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the user was created.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "email"
+      ]
+    },
+    "DailyUsage": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "DailyUsage",
+      "type": "object",
+      "description": "Tracks daily conversation usage for a user.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the daily usage record (YYYY-MM-DD)."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User."
+        },
+        "date": {
+          "type": "string",
+          "description": "Date for which the usage is recorded.",
+          "format": "date"
+        },
+        "conversationsCount": {
+          "type": "number",
+          "description": "Number of conversations started by the user on the given date."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "date",
+        "conversationsCount"
+      ]
+    },
+    "Subscription": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Subscription",
+      "type": "object",
+      "description": "Represents a user's subscription to a particular tier.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the subscription."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N Subscription)"
+        },
+        "tier": {
+          "type": "string",
+          "description": "Subscription tier (FREE, STANDARD, PREMIUM)."
+        },
+        "status": {
+          "type": "string",
+          "description": "Status of the subscription (active, inactive)."
+        },
+        "startDate": {
+          "type": "string",
+          "description": "Timestamp indicating when the subscription started.",
+          "format": "date-time"
+        },
+        "endDate": {
+          "type": "string",
+          "description": "Timestamp indicating when the subscription ends (if applicable).",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "tier",
+        "startDate"
+      ]
+    },
+    "Conversation": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Conversation",
+      "type": "object",
+      "description": "Represents a conversation between a user and the AI.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the conversation."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N Conversation)"
+        },
+        "scenarioId": {
+          "type": "number",
+          "description": "Identifier for the scenario used in the conversation."
+        },
+        "scenarioTitle": {
+          "type": "string",
+          "description": "Title of the scenario for display."
+        },
+        "status": {
+          "type": "string",
+          "description": "Status of the conversation (e.g., active, ended)."
+        },
+        "lastMessage": {
+            "type": "object",
+            "properties": {
+                "role": {"type": "string"},
+                "content": {"type": "string"},
+                "timestamp": {"type": "string", "format": "date-time"}
+            }
+        },
+        "startedAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the conversation started.",
+          "format": "date-time"
+        },
+        "endedAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the conversation ended (if applicable).",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "scenarioId",
+        "startedAt"
+      ]
+    },
+    "Message": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Message",
+      "type": "object",
+      "description": "Represents a message within a conversation.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the message."
+        },
+        "conversationId": {
+          "type": "string",
+          "description": "Reference to Conversation. (Relationship: Conversation 1:N Message)"
+        },
+        "role": {
+          "type": "string",
+          "description": "Role of the message sender (user or ai).",
+          "enum": [
+            "user",
+            "ai"
+          ]
+        },
+        "content": {
+          "type": "string",
+          "description": "Content of the message."
+        },
+        "feedback": {
+          "type": "object",
+          "description": "Feedback on the message (grammar, pronunciation)."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the message was created.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "conversationId",
+        "role",
+        "content",
+        "createdAt"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/User"
+      },
+      "description": "Stores user profiles."
+    },
+    "/users/{userId}/daily_usage/{dailyUsageId}": {
+      "schema": {
+        "$ref": "#/entities/DailyUsage"
+      },
+      "description": "Tracks daily conversation usage for a user. The document ID is the date in YYYY-MM-DD format."
+    },
+    "/users/{userId}/subscriptions/{subscriptionId}": {
+      "schema": {
+        "$ref": "#/entities/Subscription"
+      },
+      "description": "Stores subscription information for each user."
+    },
+    "/users/{userId}/conversations/{conversationId}": {
+      "schema": {
+        "$ref": "#/entities/Conversation"
+      },
+      "description": "Represents individual conversations for a user."
+    },
+    "/users/{userId}/conversations/{conversationId}/messages/{messageId}": {
+      "schema": {
+        "$ref": "#/entities/Message"
+      },
+      "description": "Stores messages within each conversation."
+    }
+  }
+}

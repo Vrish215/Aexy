@@ -8,7 +8,7 @@ import { MessageBubble } from '@/components/conversation/MessageBubble';
 import { TypingIndicator } from '@/components/conversation/TypingIndicator';
 import { getScenarioById } from '@/lib/data';
 import type { Message, Scenario, User, ConversationSummary } from '@/lib/types';
-import { useEffect, useRef, useState, useTransition, use } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useToast } from '@/hooks/use-toast';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
@@ -16,12 +16,13 @@ import { ConversationSummaryCard } from '@/components/conversation/ConversationS
 import { Skeleton } from '@/components/ui/skeleton';
 import { useUser, useFirestore } from '@/firebase';
 import { addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
-import { useRouter } from 'next/navigation';
+import { useRouter, useParams } from 'next/navigation';
 import { collection, doc, serverTimestamp, getDoc, runTransaction, increment } from 'firebase/firestore';
 import { format } from 'date-fns';
 
-export default function ConversationPage({ params }: { params: { scenarioId: string } }) {
-  const { scenarioId: scenarioIdParam } = params;
+export default function ConversationPage() {
+  const params = useParams();
+  const scenarioIdParam = params.scenarioId as string;
   
   const { user: authUser, isUserLoading } = useUser();
   const firestore = useFirestore();
@@ -47,6 +48,8 @@ export default function ConversationPage({ params }: { params: { scenarioId: str
   }, [authUser, isUserLoading, router]);
   
   useEffect(() => {
+    if (!scenarioIdParam) return;
+
     const scenarioId = parseInt(scenarioIdParam, 10);
     if (isNaN(scenarioId)) {
       router.push('/dashboard');
@@ -214,6 +217,7 @@ export default function ConversationPage({ params }: { params: { scenarioId: str
               if (!dailyUsageDoc.exists()) {
                 transaction.set(dailyUsageDocRef, { 
                   date: today,
+                  userId: authUser.uid,
                   conversationsCount: 1 
                 });
               } else {

@@ -10,7 +10,6 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useUser, useFirestore, useCollection, useDoc, useMemoFirebase } from '@/firebase';
 import { useRouter } from 'next/navigation';
 import { collection, query, orderBy, limit, doc, getDoc } from 'firebase/firestore';
-import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { ConversationHistoryCard } from '@/components/dashboard/ConversationHistoryCard';
 import { Separator } from '@/components/ui/separator';
 import { format } from 'date-fns';
@@ -61,7 +60,10 @@ export default function DashboardPage() {
           setUser(fetchedUser);
           setUsageLimit(getTierLimit(fetchedUser.tier));
         } else {
-          router.push('/');
+          // This case might happen if the user doc isn't created yet
+          // Or if there's a race condition.
+          // For now, we can wait for it to be created.
+          // A more robust solution could involve a retry mechanism.
         }
       }
     }

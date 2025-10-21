@@ -1,3 +1,52 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "user-avatar",
+      "description": "User avatar",
+      "imageUrl": "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxwZXJzb24lMjBmYWNlfGVufDB8fHx8MTc2MDk4MTIyOHww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "person face"
+    },
+    {
+      "id": "ai-avatar",
+      "description": "AI avatar",
+      "imageUrl": "https://images.unsplash.com/photo-1724626730746-69e67f2519c3?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw3fHxyb2JvdCUyMGZhY2V8ZW58MHx8fHwxNzYwOTcxMTg5fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "robot face"
+    },
+    {
+      "id": "job-interview",
+      "description": "A modern office setting for a job interview",
+      "imageUrl": "https://images.unsplash.com/photo-1690264646038-108184e55700?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw5fHxvZmZpY2UlMjBpbnRlcnZpZXd8ZW58MHx8fHwxNzYxMDM3MzEwfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "office interview"
+    },
+    {
+      "id": "restaurant-ordering",
+      "description": "A cozy restaurant interior",
+      "imageUrl": "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHxyZXN0YXVyYW50JTIwaW50ZXJpb3J8ZW58MHx8fHwxNzYwOTY0MzE1fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "restaurant interior"
+    },
+    {
+      "id": "business-negotiation",
+      "description": "A corporate meeting room",
+      "imageUrl": "https://images.unsplash.com/photo-1462826303086-329426d1aef5?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxtZWV0aW5nJTIwcm9vbXxlbnwwfHx8fDE3NjA5NjQyNjl8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "meeting room"
+    },
+    {
+      "id": "first-date",
+      "description": "A casual cafe for a first date",
+      "imageUrl": "https://images.unsplash.com/photo-1700537805776-618bd4276b7d?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw0fHxjYWZlJTIwZGF0ZXxlbnwwfHx8fDE3NjEwMzczMTB8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "cafe date"
+    },
+    {
+      "id": "doctor-appointment",
+      "description": "A doctor's office",
+      "imageUrl": "https://images.unsplash.com/photo-1524758631624-e2822e304c36?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw0fHxkb2N0b3IlMjBvZmZpY2V8ZW58MHx8fHwxNzYxMDAwODA0fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "doctor office"
+    },
+    {
+      "id": "travel-planning",
+      "description": "A map and travel gear on a table",
+      "imageUrl": "https://images.unsplash.com/photo-1452421822248-d4c2b47f0c81?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw1fHx0cmF2ZWwlMjBtYXB8ZW58MHx8fHwxNzYxMDE0MTI1fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "travel map"
+    }
+  ]
 }

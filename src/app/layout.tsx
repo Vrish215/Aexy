@@ -8,6 +8,7 @@ import { FirebaseClientProvider } from "@/firebase";
 export const metadata: Metadata = {
   title: "Aexy English Learning",
   description: "Practice your English conversation skills with an AI tutor.",
+  icons: null,
 };
 
 export default function RootLayout({

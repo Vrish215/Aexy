@@ -37,6 +37,7 @@ export default function LoginPage() {
     const userSnap = await getDoc(userRef);
 
     if (!userSnap.exists()) {
+      // Determine tier based on email used for sign-up
       let tier: Tier = 'FREE';
       if (email.toLowerCase() === 'premium@test.com') {
         tier = 'PREMIUM';
@@ -62,33 +63,14 @@ export default function LoginPage() {
     if (!auth) return;
     setIsSigningIn(true);
     setError(null);
-    
-    const validUsers: Record<string, string> = {
-        'user@test.com': 'password',
-        'standard@test.com': 'password',
-        'premium@test.com': 'password',
-    };
-
     const lowerCaseEmail = email.toLowerCase();
 
-    if (!(lowerCaseEmail in validUsers)) {
-        setError("This email is not registered for testing. Please use one of the test accounts.");
-        setIsSigningIn(false);
-        return;
-    }
-    
-    if (password !== validUsers[lowerCaseEmail]) {
-        setError("Incorrect password. The password is 'password'.");
-        setIsSigningIn(false);
-        return;
-    }
-
     try {
-      // First, try to sign in.
+      // First, try to sign in. This checks against the actual Firebase Auth data.
       const userCredential = await signInWithEmailAndPassword(auth, lowerCaseEmail, password);
       await handleAuthSuccess(userCredential);
     } catch (e: any) {
-      // If the user does not exist, create them.
+      // If the user does not exist or credentials are wrong, try to create them.
       if (e.code === 'auth/user-not-found' || e.code === 'auth/invalid-credential') {
         try {
           const userCredential = await createUserWithEmailAndPassword(auth, lowerCaseEmail, password);
@@ -117,7 +99,7 @@ export default function LoginPage() {
         <div className="rounded-lg border bg-card text-card-foreground shadow-sm">
           <div className="flex flex-col space-y-1.5 p-6">
             <h3 className="text-2xl font-semibold leading-none tracking-tight text-center">Welcome</h3>
-            <p className="text-sm text-muted-foreground text-center">Sign in to your test account</p>
+            <p className="text-sm text-muted-foreground text-center">Sign in or create a test account</p>
           </div>
           <div className="p-6 pt-0 space-y-4">
              <div className="space-y-2">
@@ -130,12 +112,13 @@ export default function LoginPage() {
              </div>
              {error && <p className="text-sm text-destructive">{error}</p>}
             <Button onClick={handleSignIn} className="w-full" disabled={isSigningIn}>
-              {isSigningIn ? 'Signing In...' : 'Sign In'}
+              {isSigningIn ? 'Signing In...' : 'Sign In / Sign Up'}
             </Button>
           </div>
         </div>
         <div className="mt-4 rounded-lg border bg-card p-4 text-sm text-card-foreground">
-            <h4 className="font-semibold mb-2">Test Accounts (password: "password"):</h4>
+            <h4 className="font-semibold mb-2">Use password <span className="font-mono text-primary">"password"</span> for any account.</h4>
+            <p className="text-xs text-muted-foreground mb-2">If the account doesn't exist, it will be created for you.</p>
             <ul className="list-disc pl-5 text-muted-foreground space-y-1">
                 <li><span className="font-medium text-foreground">Free Tier:</span> user@test.com</li>
                 <li><span className="font-medium text-foreground">Standard Tier:</span> standard@test.com</li>

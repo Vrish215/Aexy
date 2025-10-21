@@ -1,4 +1,4 @@
-import { Fire, Trophy } from 'lucide-react';
+import { Flame, Trophy } from 'lucide-react';
 import { User } from '@/lib/types';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
@@ -20,7 +20,7 @@ export function DashboardHeader({ user, limit }: DashboardHeaderProps) {
           <Tooltip>
             <TooltipTrigger asChild>
               <div className="flex items-center gap-2">
-                <Fire className="h-5 w-5 text-orange-500" />
+                <Flame className="h-5 w-5 text-orange-500" />
                 <span className="font-medium">{user.streak} day streak</span>
               </div>
             </TooltipTrigger>

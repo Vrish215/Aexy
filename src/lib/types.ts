@@ -1,10 +1,11 @@
 import type { SummarizeConversationOutput } from "@/ai/flows/summarize-conversation";
+import type { Timestamp } from "firebase/firestore";
 
 export type Tier = 'FREE' | 'STANDARD' | 'PREMIUM';
 
 export interface User {
   id: string;
-  email: string;
+  email: string | null;
   tier: Tier;
   conversationsToday: number;
   streak: number;
@@ -29,7 +30,7 @@ export interface Message {
   id: string;
   role: 'user' | 'ai';
   content: string;
-  timestamp: string;
+  timestamp: string | Timestamp;
   feedback?: {
     grammar: {
       score: number;
@@ -44,3 +45,13 @@ export interface Message {
 }
 
 export type ConversationSummary = SummarizeConversationOutput;
+
+export interface Conversation {
+    id: string;
+    userId: string;
+    scenarioId: number;
+    scenarioTitle: string;
+    startedAt: Timestamp;
+    endedAt?: Timestamp;
+    lastMessage: Message;
+}

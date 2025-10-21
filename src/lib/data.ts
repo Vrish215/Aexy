@@ -1,35 +1,5 @@
 import { PlaceHolderImages } from './placeholder-images';
-import type { Scenario, Tier, User } from './types';
-
-const users: User[] = [
-  {
-    id: '1',
-    email: 'free@test.com',
-    tier: 'FREE',
-    conversationsToday: 2,
-    streak: 7,
-    level: 'Intermediate',
-    avatar: PlaceHolderImages.find(img => img.id === 'user-avatar')?.imageUrl || '',
-  },
-  {
-    id: '2',
-    email: 'premium@test.com',
-    tier: 'PREMIUM',
-    conversationsToday: 50,
-    streak: 100,
-    level: 'Advanced',
-    avatar: PlaceHolderImages.find(img => img.id === 'user-avatar')?.imageUrl || '',
-  },
-  {
-    id: '3',
-    email: 'standard@test.com',
-    tier: 'STANDARD',
-    conversationsToday: 10,
-    streak: 30,
-    level: 'Intermediate',
-    avatar: PlaceHolderImages.find(img => img.id === 'user-avatar')?.imageUrl || '',
-  }
-];
+import type { Scenario, Tier } from './types';
 
 const scenarios: Scenario[] = [
   {
@@ -112,10 +82,6 @@ const tierLimits: Record<Tier, number> = {
   PREMIUM: 999, // Effectively unlimited
 };
 
-// Simulate API calls
-export const getUser = async (id: string): Promise<User | undefined> => {
-  return new Promise(resolve => setTimeout(() => resolve(users.find(u => u.id === id)), 50));
-}
 
 export const getScenarios = async (): Promise<Scenario[]> => {
   return new Promise(resolve => setTimeout(() => resolve(scenarios), 50));

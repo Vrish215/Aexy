@@ -6,51 +6,64 @@ import { ConversationHeader } from '@/components/conversation/ConversationHeader
 import { ChatInput } from '@/components/conversation/ChatInput';
 import { MessageBubble } from '@/components/conversation/MessageBubble';
 import { TypingIndicator } from '@/components/conversation/TypingIndicator';
-import { getScenarioById, getUser } from '@/lib/data';
+import { getScenarioById } from '@/lib/data';
 import type { Message, Scenario, User, ConversationSummary } from '@/lib/types';
-import { useEffect, useRef, useState, useTransition, use } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useToast } from '@/hooks/use-toast';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { ConversationSummaryCard } from '@/components/conversation/ConversationSummary';
 import { Skeleton } from '@/components/ui/skeleton';
-
-// NOTE: This is a hack to get around the fact that the user is not really logged in
-// In a real app, you would get the user from a session or context
-const MOCK_USER_ID_FOR_CONVERSATION = '1';
-
+import { useUser, useFirestore, addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
+import { useRouter } from 'next/navigation';
+import { collection, doc, serverTimestamp, getDoc } from 'firebase/firestore';
 
 export default function ConversationPage({ params }: { params: { scenarioId: string } }) {
   const { scenarioId: scenarioIdParam } = params;
+  
+  const { user: authUser, isUserLoading } = useUser();
+  const firestore = useFirestore();
+  const router = useRouter();
+
   const [scenario, setScenario] = useState<Scenario | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [isAiTyping, setIsAiTyping] = useState(false);
   const [summary, setSummary] = useState<ConversationSummary | null>(null);
+  const [conversationId, setConversationId] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
   const { toast } = useToast();
-  const scrollAreaRef = useRef<HTMLDivElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
   const aiAvatar = PlaceHolderImages.find(img => img.id === 'ai-avatar')?.imageUrl || '';
 
   useEffect(() => {
+     if (!isUserLoading && !authUser) {
+      router.push('/login');
+    }
+  }, [authUser, isUserLoading, router]);
+  
+  useEffect(() => {
     const scenarioId = parseInt(scenarioIdParam, 10);
     if (isNaN(scenarioId)) {
-      // Handle invalid ID
+      router.push('/');
       return;
     }
     
     async function loadInitialData() {
-      const [fetchedScenario, fetchedUser] = await Promise.all([
+      if (!firestore || !authUser) return;
+
+      const [fetchedScenario, userSnap] = await Promise.all([
         getScenarioById(scenarioId),
-        getUser(MOCK_USER_ID_FOR_CONVERSATION) 
+        getDoc(doc(firestore, 'users', authUser.uid))
       ]);
       
-      if (fetchedScenario && fetchedUser) {
+      if (fetchedScenario && userSnap.exists()) {
+        const fetchedUser = userSnap.data() as User;
         setScenario(fetchedScenario);
         setUser(fetchedUser);
+
         const initialMessage: Message = {
           id: `ai-init-${Date.now()}`,
           role: 'ai',
@@ -59,11 +72,35 @@ export default function ConversationPage({ params }: { params: { scenarioId: str
           avatar: aiAvatar,
         };
         setMessages([initialMessage]);
+        
+        // Create conversation in Firestore
+        const convoCollection = collection(firestore, 'users', authUser.uid, 'conversations');
+        const convoPromise = addDocumentNonBlocking(convoCollection, {
+          userId: authUser.uid,
+          scenarioId: fetchedScenario.id,
+          scenarioTitle: fetchedScenario.title,
+          startedAt: serverTimestamp(),
+          status: 'active',
+          lastMessage: {
+            role: 'ai',
+            content: fetchedScenario.initialPrompt,
+            timestamp: serverTimestamp(),
+          },
+        });
+        
+        convoPromise.then(docRef => {
+            if(docRef) setConversationId(docRef.id);
+        });
+        
+      } else {
+         router.push('/');
       }
     }
 
-    loadInitialData();
-  }, [scenarioIdParam, aiAvatar]);
+    if (firestore && authUser) {
+        loadInitialData();
+    }
+  }, [scenarioIdParam, aiAvatar, firestore, authUser, router]);
   
   const scrollToBottom = () => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -74,7 +111,7 @@ export default function ConversationPage({ params }: { params: { scenarioId: str
   }, [messages, isAiTyping]);
 
   const handleSendMessage = (content: string) => {
-    if (!user) return;
+    if (!user || !firestore || !authUser || !conversationId) return;
 
     const userMessage: Message = {
       id: `user-${Date.now()}`,
@@ -83,18 +120,22 @@ export default function ConversationPage({ params }: { params: { scenarioId: str
       timestamp: new Date().toISOString(),
       avatar: user.avatar,
     };
-
+    
     setMessages((prev) => [...prev, userMessage]);
     setIsAiTyping(true);
+
+    const messagesCollection = collection(firestore, 'users', authUser.uid, 'conversations', conversationId, 'messages');
+    addDocumentNonBlocking(messagesCollection, {
+        role: 'user',
+        content: content,
+        createdAt: serverTimestamp(),
+    });
 
     startTransition(async () => {
       try {
         const conversationHistory = [...messages, userMessage]
           .map(m => `${m.role}: ${m.content}`)
           .join('\n');
-
-        // Simulate network delay for a better UX
-        await new Promise(resolve => setTimeout(resolve, 1500));
 
         const feedback = await provideRealTimeFeedback({
           message: content,
@@ -112,7 +153,27 @@ export default function ConversationPage({ params }: { params: { scenarioId: str
           },
           avatar: aiAvatar,
         };
+        
         setMessages((prev) => [...prev, aiMessage]);
+
+        addDocumentNonBlocking(messagesCollection, {
+            role: 'ai',
+            content: feedback.ai_response,
+            feedback: {
+                grammar: feedback.grammar,
+                pronunciation: feedback.pronunciation,
+            },
+            createdAt: serverTimestamp(),
+        });
+        
+        // Update conversation document with last message
+        const convoDoc = doc(firestore, 'users', authUser.uid, 'conversations', conversationId);
+        updateDocumentNonBlocking(convoDoc, {
+            'lastMessage.role': 'ai',
+            'lastMessage.content': feedback.ai_response,
+            'lastMessage.timestamp': serverTimestamp(),
+        });
+
       } catch (error) {
         console.error('AI feedback error:', error);
         toast({
@@ -127,11 +188,30 @@ export default function ConversationPage({ params }: { params: { scenarioId: str
   };
 
   const handleEndConversation = () => {
+     if (!firestore || !authUser || !conversationId) return;
+     
+     const convoDoc = doc(firestore, 'users', authUser.uid, 'conversations', conversationId);
+     updateDocumentNonBlocking(convoDoc, {
+        status: 'ended',
+        endedAt: serverTimestamp(),
+     });
+
      startTransition(async () => {
         try {
             const conversationHistory = messages.map(m => `${m.role}: ${m.content}`).join('\n');
             const result = await summarizeConversation({ conversationHistory });
             setSummary(result);
+            
+            // Increment conversationsToday for the user
+            const userDoc = doc(firestore, 'users', authUser.uid);
+            const userSnap = await getDoc(userDoc);
+            if (userSnap.exists()) {
+                const currentCount = userSnap.data().conversationsToday || 0;
+                updateDocumentNonBlocking(userDoc, {
+                    conversationsToday: currentCount + 1
+                });
+            }
+
         } catch (error) {
             console.error('AI summary error:', error);
             toast({
@@ -143,7 +223,7 @@ export default function ConversationPage({ params }: { params: { scenarioId: str
     });
   };
   
-  if (!scenario || !user) {
+  if (isUserLoading || !scenario || !user) {
     return (
       <div className="flex flex-col h-screen">
         <header className="flex items-center h-16 px-4 border-b shrink-0 md:px-6">
@@ -163,7 +243,7 @@ export default function ConversationPage({ params }: { params: { scenarioId: str
       <ConversationHeader scenarioTitle={scenario.title} onEndConversation={handleEndConversation} />
 
       <main className="flex-1 overflow-y-auto">
-        <ScrollArea className="h-full" ref={scrollAreaRef}>
+        <ScrollArea className="h-full">
           <div className="container mx-auto max-w-3xl py-6 px-4">
             <div className="space-y-6">
               {messages.map((message) => (
@@ -183,7 +263,7 @@ export default function ConversationPage({ params }: { params: { scenarioId: str
       </footer>
       
       {summary && (
-        <ConversationSummaryCard summary={summary} isOpen={!!summary} onOpenChange={() => setSummary(null)} />
+        <ConversationSummaryCard summary={summary} isOpen={!!summary} onOpenChange={() => { setSummary(null); router.push('/') }} />
       )}
     </div>
   );

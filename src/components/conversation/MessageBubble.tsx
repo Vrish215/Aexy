@@ -9,14 +9,25 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion"
+import type { Timestamp } from 'firebase/firestore';
 
 interface MessageBubbleProps {
   message: Message;
 }
 
+function formatTimestamp(timestamp: string | Timestamp) {
+    if (typeof timestamp === 'string') {
+        return format(parseISO(timestamp), 'h:mm a');
+    }
+    if (timestamp && typeof timestamp.toDate === 'function') {
+        return format(timestamp.toDate(), 'h:mm a');
+    }
+    return '...';
+}
+
 export function MessageBubble({ message }: MessageBubbleProps) {
   const isUser = message.role === 'user';
-  const timestamp = format(parseISO(message.timestamp), 'h:mm a');
+  const formattedTimestamp = formatTimestamp(message.timestamp);
 
   const FeedbackSection = ({ title, score, issues }: { title: string, score: number, issues: string[] }) => {
     const hasIssues = issues.length > 0;
@@ -63,7 +74,7 @@ export function MessageBubble({ message }: MessageBubbleProps) {
           </Accordion>
         )}
         <p className={cn('mt-2 text-xs', isUser ? 'text-primary-foreground/70' : 'text-muted-foreground')}>
-          {timestamp}
+          {formattedTimestamp}
         </p>
       </div>
       {isUser && (

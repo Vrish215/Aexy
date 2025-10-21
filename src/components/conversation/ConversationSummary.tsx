@@ -13,6 +13,7 @@ import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGri
 import type { ConversationSummary } from '@/lib/types';
 import { PartyPopper } from 'lucide-react';
 import { ChartConfig, ChartContainer, ChartTooltipContent } from '../ui/chart';
+import { useRouter } from 'next/navigation';
 
 interface ConversationSummaryProps {
   summary: ConversationSummary;
@@ -21,6 +22,7 @@ interface ConversationSummaryProps {
 }
 
 export function ConversationSummaryCard({ summary, isOpen, onOpenChange }: ConversationSummaryProps) {
+  const router = useRouter();
   const chartData = [
     { name: 'Fluency', score: summary.summary.fluency },
     { name: 'Grammar', score: summary.summary.grammar },
@@ -34,6 +36,11 @@ export function ConversationSummaryCard({ summary, isOpen, onOpenChange }: Conve
       color: "hsl(var(--primary))",
     },
   } satisfies ChartConfig
+
+  const handleDone = () => {
+    onOpenChange(false);
+    router.push('/');
+  }
 
   return (
     <AlertDialog open={isOpen} onOpenChange={onOpenChange}>
@@ -61,7 +68,7 @@ export function ConversationSummaryCard({ summary, isOpen, onOpenChange }: Conve
         </div>
 
         <AlertDialogFooter>
-          <AlertDialogAction onClick={() => onOpenChange(false)}>
+          <AlertDialogAction onClick={handleDone}>
             Done
           </AlertDialogAction>
         </AlertDialogFooter>

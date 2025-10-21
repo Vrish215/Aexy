@@ -1,9 +1,11 @@
-import { Flame, Trophy } from 'lucide-react';
+import { Flame, LogOut, Trophy } from 'lucide-react';
 import { User } from '@/lib/types';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { ThemeToggle } from '../theme-toggle';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
+import { Button } from '../ui/button';
+import { useAuth } from '@/firebase';
 
 interface DashboardHeaderProps {
   user: User;
@@ -12,6 +14,7 @@ interface DashboardHeaderProps {
 
 export function DashboardHeader({ user, limit }: DashboardHeaderProps) {
   const progress = (user.conversationsToday / limit) * 100;
+  const auth = useAuth();
 
   return (
     <div className="ml-auto flex items-center gap-4">
@@ -55,6 +58,10 @@ export function DashboardHeader({ user, limit }: DashboardHeaderProps) {
       </div>
 
       <ThemeToggle />
+      <Button variant="ghost" size="icon" onClick={() => auth.signOut()}>
+        <LogOut className="h-5 w-5" />
+        <span className="sr-only">Sign out</span>
+      </Button>
     </div>
   );
 }

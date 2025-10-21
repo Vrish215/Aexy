@@ -31,6 +31,10 @@
             "type": "string",
             "description": "URL to the user's avatar image."
         },
+        "lastActiveDate": {
+            "type": "string",
+            "description": "The last date the user completed a conversation (YYYY-MM-DD)."
+        },
         "createdAt": {
           "type": "string",
           "description": "Timestamp indicating when the user was created.",

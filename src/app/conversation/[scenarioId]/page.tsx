@@ -18,7 +18,7 @@ import { useUser, useFirestore } from '@/firebase';
 import { addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { useRouter, useParams } from 'next/navigation';
 import { collection, doc, serverTimestamp, getDoc, runTransaction, increment } from 'firebase/firestore';
-import { format } from 'date-fns';
+import { format, subDays, isSameDay } from 'date-fns';
 
 export default function ConversationPage() {
   const params = useParams();
@@ -202,8 +202,8 @@ export default function ConversationPage() {
   const handleEndConversation = () => {
      if (!firestore || !authUser || !conversationId) return;
      
-     const convoDoc = doc(firestore, 'users', authUser.uid, 'conversations', conversationId);
-     updateDocumentNonBlocking(convoDoc, {
+     const convoDocRef = doc(firestore, 'users', authUser.uid, 'conversations', conversationId);
+     updateDocumentNonBlocking(convoDocRef, {
         status: 'ended',
         endedAt: serverTimestamp(),
      });
@@ -214,15 +214,29 @@ export default function ConversationPage() {
             const result = await summarizeConversation({ conversationHistory });
             setSummary(result);
             
-            // Increment daily usage count
-            const today = format(new Date(), 'yyyy-MM-dd');
-            const dailyUsageDocRef = doc(firestore, 'users', authUser.uid, 'daily_usage', today);
+            // --- Daily Usage and Streak Logic ---
+            const today = new Date();
+            const todayStr = format(today, 'yyyy-MM-dd');
+            const yesterdayStr = format(subDays(today, 1), 'yyyy-MM-dd');
             
+            const userDocRef = doc(firestore, 'users', authUser.uid);
+            const dailyUsageDocRef = doc(firestore, 'users', authUser.uid, 'daily_usage', todayStr);
+
             await runTransaction(firestore, async (transaction) => {
-              const dailyUsageDoc = await transaction.get(dailyUsageDocRef);
+              const [userDoc, dailyUsageDoc] = await Promise.all([
+                  transaction.get(userDocRef),
+                  transaction.get(dailyUsageDocRef)
+              ]);
+
+              if (!userDoc.exists()) {
+                  throw "User document does not exist!";
+              }
+              const userData = userDoc.data() as User;
+
+              // 1. Update Daily Usage
               if (!dailyUsageDoc.exists()) {
                 transaction.set(dailyUsageDocRef, { 
-                  date: today,
+                  date: todayStr,
                   userId: authUser.uid,
                   conversationsCount: 1 
                 });
@@ -231,14 +245,35 @@ export default function ConversationPage() {
                   conversationsCount: increment(1) 
                 });
               }
+
+              // 2. Update Streak
+              const lastActiveDate = userData.lastActiveDate;
+              let newStreak = userData.streak;
+
+              if (lastActiveDate) {
+                  if(lastActiveDate === yesterdayStr) {
+                      newStreak += 1; // It's a new consecutive day
+                  } else if (lastActiveDate !== todayStr) {
+                      newStreak = 1; // It's not today or yesterday, reset streak
+                  }
+                  // If lastActiveDate is today, do nothing to the streak
+              } else {
+                  newStreak = 1; // First activity
+              }
+              
+              transaction.update(userDocRef, {
+                  streak: newStreak,
+                  lastActiveDate: todayStr,
+              });
+
             });
 
         } catch (error) {
-            console.error('AI summary or usage update error:', error);
+            console.error('AI summary or usage/streak update error:', error);
             toast({
                 variant: 'destructive',
-                title: 'Could not generate summary.',
-                description: 'There was an error generating the conversation summary.',
+                title: 'Could not generate summary or update stats.',
+                description: 'There was an error saving your progress.',
             });
         }
     });

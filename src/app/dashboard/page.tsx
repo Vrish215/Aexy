@@ -5,7 +5,7 @@ import { DashboardHeader } from '@/components/dashboard/DashboardHeader';
 import { ScenarioCard } from '@/components/dashboard/ScenarioCard';
 import { Logo } from '@/components/logo';
 import { useEffect, useState } from 'react';
-import type { Scenario, User, Conversation, DailyUsage } from '@/lib/types';
+import type { Scenario, User, Conversation, DailyUsage, ConversationSummary } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useUser, useFirestore, useCollection, useDoc, useMemoFirebase } from '@/firebase';
 import { useRouter } from 'next/navigation';
@@ -13,6 +13,7 @@ import { collection, query, orderBy, limit, doc, getDoc } from 'firebase/firesto
 import { ConversationHistoryCard } from '@/components/dashboard/ConversationHistoryCard';
 import { Separator } from '@/components/ui/separator';
 import { format } from 'date-fns';
+import { ConversationSummaryModal } from '@/components/dashboard/ConversationSummaryModal';
 
 export default function DashboardPage() {
   const { user: authUser, isUserLoading } = useUser();
@@ -23,6 +24,8 @@ export default function DashboardPage() {
   const [scenarios, setScenarios] = useState<Scenario[]>([]);
   const [usageLimit, setUsageLimit] = useState(0);
   const [conversationsToday, setConversationsToday] = useState(0);
+  const [selectedSummary, setSelectedSummary] = useState<ConversationSummary | null>(null);
+
 
   // Fetch recent conversations
   const conversationsQuery = useMemoFirebase(() => {
@@ -85,6 +88,12 @@ export default function DashboardPage() {
           setConversationsToday(0);
       }
   }, [dailyUsage]);
+  
+  const handleViewSummary = (conversation: Conversation) => {
+    if(conversation.summary){
+        setSelectedSummary(conversation.summary);
+    }
+  }
 
   const isLoading = isUserLoading || !user || dailyUsageLoading;
 
@@ -134,12 +143,15 @@ export default function DashboardPage() {
             </div>
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {conversations.map((convo) => (
-                <ConversationHistoryCard key={convo.id} conversation={convo} />
+                <ConversationHistoryCard key={convo.id} conversation={convo} onViewSummary={handleViewSummary} />
               ))}
             </div>
           </>
         )}
       </main>
+      {selectedSummary && (
+        <ConversationSummaryModal summary={selectedSummary} isOpen={!!selectedSummary} onOpenChange={() => setSelectedSummary(null)} />
+      )}
     </div>
   );
 }

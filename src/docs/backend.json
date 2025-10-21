@@ -151,6 +151,10 @@
                 "timestamp": {"type": "string", "format": "date-time"}
             }
         },
+        "summary": {
+            "type": "object",
+            "description": "The AI-generated summary of the conversation performance."
+        },
         "startedAt": {
           "type": "string",
           "description": "Timestamp indicating when the conversation started.",

@@ -1,3 +1,5 @@
+'use client';
+
 import type { SummarizeConversationOutput } from "@/ai/flows/summarize-conversation";
 import type { Timestamp } from "firebase/firestore";
 
@@ -61,4 +63,5 @@ export interface Conversation {
         content: string,
         timestamp: Timestamp | string,
     };
+    summary?: ConversationSummary;
 }

@@ -203,10 +203,6 @@ export default function ConversationPage() {
      if (!firestore || !authUser || !conversationId) return;
      
      const convoDocRef = doc(firestore, 'users', authUser.uid, 'conversations', conversationId);
-     updateDocumentNonBlocking(convoDocRef, {
-        status: 'ended',
-        endedAt: serverTimestamp(),
-     });
 
      startTransition(async () => {
         try {
@@ -214,6 +210,13 @@ export default function ConversationPage() {
             const result = await summarizeConversation({ conversationHistory });
             setSummary(result);
             
+            // --- Update Conversation with summary ---
+            updateDocumentNonBlocking(convoDocRef, {
+              status: 'ended',
+              endedAt: serverTimestamp(),
+              summary: result,
+           });
+
             // --- Daily Usage and Streak Logic ---
             const today = new Date();
             const todayStr = format(today, 'yyyy-MM-dd');

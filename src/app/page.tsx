@@ -8,7 +8,7 @@ import { useUser } from '@/firebase';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { signInWithEmailAndPassword, createUserWithEmailAndPassword, UserCredential } from 'firebase/auth';
+import { signInWithEmailAndPassword, UserCredential } from 'firebase/auth';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { useFirestore } from '@/firebase';
 import type { Tier, User } from '@/lib/types';
@@ -36,6 +36,7 @@ export default function LoginPage() {
     const userRef = doc(firestore, 'users', loggedInUser.uid);
     const userSnap = await getDoc(userRef);
 
+    // Only create a new user document if one doesn't already exist
     if (!userSnap.exists()) {
       let tier: Tier = 'FREE';
       if (loggedInUser.email?.toLowerCase() === 'premium@test.com') {
@@ -58,7 +59,7 @@ export default function LoginPage() {
   }
 
   const handleSignIn = async () => {
-    if (!auth) return;
+    if (!auth || !firestore) return;
     setIsSigningIn(true);
     setError(null);
     const lowerCaseEmail = email.toLowerCase();
@@ -66,16 +67,8 @@ export default function LoginPage() {
     try {
       const userCredential = await signInWithEmailAndPassword(auth, lowerCaseEmail, password);
       await handleAuthSuccess(userCredential);
-    } catch (signInError: any) {
-      // If user does not exist, try to create a new one
-      if (signInError.code === 'auth/user-not-found') {
-        try {
-          const newUserCredential = await createUserWithEmailAndPassword(auth, lowerCaseEmail, password);
-          await handleAuthSuccess(newUserCredential);
-        } catch (signUpError: any) {
-          setError('An unexpected error occurred during sign-up.');
-        }
-      } else if (signInError.code === 'auth/invalid-credential') {
+    } catch (error: any) {
+      if (error.code === 'auth/invalid-credential' || error.code === 'auth/user-not-found') {
         setError('Invalid email or password. Please try again.');
       } else {
         setError('An unexpected error occurred.');
@@ -97,8 +90,8 @@ export default function LoginPage() {
         </div>
         <div className="rounded-lg border bg-card text-card-foreground shadow-sm">
           <div className="flex flex-col space-y-1.5 p-6">
-            <h3 className="text-2xl font-semibold leading-none tracking-tight text-center">Welcome</h3>
-            <p className="text-sm text-muted-foreground text-center">Sign in or create an account</p>
+            <h3 className="text-2xl font-semibold leading-none tracking-tight text-center">Welcome Back</h3>
+            <p className="text-sm text-muted-foreground text-center">Sign in to continue your practice</p>
           </div>
           <div className="p-6 pt-0 space-y-4">
              <div className="space-y-2">
@@ -111,14 +104,14 @@ export default function LoginPage() {
              </div>
              {error && <p className="text-sm text-destructive">{error}</p>}
             <Button onClick={handleSignIn} className="w-full" disabled={isSigningIn}>
-              {isSigningIn ? 'Processing...' : 'Sign In / Sign Up'}
+              {isSigningIn ? 'Signing In...' : 'Sign In'}
             </Button>
           </div>
         </div>
         <div className="mt-4 rounded-lg border bg-card p-4 text-sm text-card-foreground">
             <h4 className="font-semibold mb-2">Use password <span className="font-mono text-primary">"password"</span> for any test account.</h4>
             <p className="text-sm text-muted-foreground mb-2">
-              If an account doesn't exist, one will be created for you.
+              Please ensure you have manually created the users in the Firebase Authentication console.
             </p>
             <ul className="list-disc pl-5 text-muted-foreground space-y-1">
                 <li><span className="font-medium text-foreground">Free Tier:</span> user@test.com</li>

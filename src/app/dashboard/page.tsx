@@ -5,15 +5,12 @@ import { DashboardHeader } from '@/components/dashboard/DashboardHeader';
 import { ScenarioCard } from '@/components/dashboard/ScenarioCard';
 import { Logo } from '@/components/logo';
 import { useEffect, useState } from 'react';
-import type { Scenario, User, Conversation, DailyUsage, ConversationSummary } from '@/lib/types';
+import type { Scenario, User, DailyUsage } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useUser, useFirestore, useCollection, useDoc, useMemoFirebase } from '@/firebase';
+import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { useRouter } from 'next/navigation';
-import { collection, query, orderBy, limit, doc, getDoc, where } from 'firebase/firestore';
-import { ConversationHistoryCard } from '@/components/dashboard/ConversationHistoryCard';
-import { Separator } from '@/components/ui/separator';
+import { doc, getDoc } from 'firebase/firestore';
 import { format } from 'date-fns';
-import { ConversationSummaryModal } from '@/components/dashboard/ConversationSummaryModal';
 
 export default function DashboardPage() {
   const { user: authUser, isUserLoading } = useUser();
@@ -24,20 +21,6 @@ export default function DashboardPage() {
   const [scenarios, setScenarios] = useState<Scenario[]>([]);
   const [usageLimit, setUsageLimit] = useState(0);
   const [conversationsToday, setConversationsToday] = useState(0);
-  const [selectedSummary, setSelectedSummary] = useState<ConversationSummary | null>(null);
-
-
-  // Fetch recent conversations that have ended
-  const conversationsQuery = useMemoFirebase(() => {
-    if (!firestore || !authUser?.uid) return null;
-    return query(
-      collection(firestore, 'users', authUser.uid, 'conversations'),
-      where('status', '==', 'ended'),
-      orderBy('endedAt', 'desc'),
-      limit(4)
-    );
-  }, [firestore, authUser?.uid]);
-  const { data: conversations, isLoading: conversationsLoading } = useCollection<Conversation>(conversationsQuery);
   
   // Fetch today's usage
   const today = format(new Date(), 'yyyy-MM-dd');
@@ -90,12 +73,6 @@ export default function DashboardPage() {
       }
   }, [dailyUsage]);
   
-  const handleViewSummary = (conversation: Conversation) => {
-    if(conversation.summary){
-        setSelectedSummary(conversation.summary);
-    }
-  }
-
   const isLoading = isUserLoading || !user || dailyUsageLoading;
 
   if (isLoading) {
@@ -135,24 +112,7 @@ export default function DashboardPage() {
             <ScenarioCard key={scenario.id} scenario={scenario} user={user} limit={usageLimit} conversationsToday={conversationsToday} />
           ))}
         </div>
-
-        {!conversationsLoading && conversations && conversations.length > 0 && (
-          <>
-            <Separator className="my-4" />
-            <div className="flex items-center">
-              <h1 className="font-headline text-2xl font-semibold md:text-3xl">Recent Conversations</h1>
-            </div>
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {conversations.map((convo) => (
-                <ConversationHistoryCard key={convo.id} conversation={convo} onViewSummary={handleViewSummary} />
-              ))}
-            </div>
-          </>
-        )}
       </main>
-      {selectedSummary && (
-        <ConversationSummaryModal summary={selectedSummary} isOpen={!!selectedSummary} onOpenChange={() => setSelectedSummary(null)} />
-      )}
     </div>
   );
 }

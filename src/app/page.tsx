@@ -7,7 +7,8 @@ import { Logo } from '@/components/logo';
 import { useEffect, useState } from 'react';
 import type { Scenario, User, Conversation, Tier } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useUser, useFirestore, useCollection, useMemoFirebase, setDocumentNonBlocking } from '@/firebase';
+import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { setDoc } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
 import { collection, query, orderBy, limit, doc, getDoc } from 'firebase/firestore';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
@@ -68,7 +69,7 @@ export default function DashboardPage() {
             level: 'Beginner',
             avatar: PlaceHolderImages.find(img => img.id === 'user-avatar')?.imageUrl || '',
           };
-          setDocumentNonBlocking(userRef, fetchedUser, {});
+          await setDoc(userRef, fetchedUser);
         }
         setUser(fetchedUser);
         setUsageLimit(getTierLimit(fetchedUser.tier));

@@ -1,117 +1,12 @@
-/**
- * @fileoverview Firestore Security Rules for Aexy application.
- *
- * Core Philosophy:
- * This ruleset enforces a strict user-ownership model. Users can only access their own data,
- * with no shared access or public data.
- *
- * Data Structure:
- * All data is nested under `/users/{userId}`, ensuring that each user's data is isolated.
- *
- * Key Security Decisions:
- * - Users can only list their own conversations.
- * - Users can only read and write data under their own user ID.
- * - Schema validation is relaxed during prototyping to allow for faster iteration.
- * - All write operations require the user to be authenticated.
- */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    /**
-     * @description Checks if the user is signed in.
-     */
-    function isSignedIn() {
-      return request.auth != null;
-    }
-
-    /**
-     * @description Checks if the requested user ID matches the authenticated user's ID.
-     */
-    function isOwner(userId) {
-      return isSignedIn() && request.auth.uid == userId;
-    }
-
-    /**
-     * @description Checks if the user is the existing owner of the document
-     */
-    function isExistingOwner(userId) {
-      return isOwner(userId) && resource != null;
-    }
-
-    /**
-     * @description Defines the rules for user profiles.
-     * @path /users/{userId}
-     * @allow (create) User with ID 'user123' can create their profile when authenticated as 'user123'.
-     * @deny (create) User with ID 'user123' cannot create a profile when authenticated as 'user456'.
-     * @principle Enforces document ownership for writes.
-     */
-    match /users/{userId} {
-      allow get: if false;
-      allow list: if false;
-      allow create: if isOwner(userId);
-      allow update: if isExistingOwner(userId);
-      allow delete: if isExistingOwner(userId);
-    }
-
-    /**
-     * @description Defines the rules for daily usage records.
-     * @path /users/{userId}/daily_usage/{dailyUsageId}
-     * @allow (create) User with ID 'user123' can create a daily usage record under their profile.
-     * @deny (create) User with ID 'user123' cannot create a daily usage record under 'user456' profile.
-     * @principle Enforces document ownership for writes.
-     */
-    match /users/{userId}/daily_usage/{dailyUsageId} {
-      allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
-      allow create: if isOwner(userId);
-      allow update: if isExistingOwner(userId);
-      allow delete: if isExistingOwner(userId);
-    }
-
-    /**
-     * @description Defines the rules for subscriptions.
-     * @path /users/{userId}/subscriptions/{subscriptionId}
-     * @allow (create) User with ID 'user123' can create a subscription record under their profile.
-     * @deny (create) User with ID 'user123' cannot create a subscription record under 'user456' profile.
-     * @principle Enforces document ownership for writes.
-     */
-    match /users/{userId}/subscriptions/{subscriptionId} {
-      allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
-      allow create: if isOwner(userId);
-      allow update: if isExistingOwner(userId);
-      allow delete: if isExistingOwner(userId);
-    }
-
-    /**
-     * @description Defines the rules for conversations.
-     * @path /users/{userId}/conversations/{conversationId}
-     * @allow (create) User with ID 'user123' can create a conversation under their profile.
-     * @deny (create) User with ID 'user123' cannot create a conversation under 'user456' profile.
-     * @principle Enforces document ownership for writes.
-     */
-    match /users/{userId}/conversations/{conversationId} {
-      allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
-      allow create: if isOwner(userId);
-      allow update: if isExistingOwner(userId);
-      allow delete: if isExistingOwner(userId);
-    }
-
-    /**
-     * @description Defines the rules for messages within a conversation.
-     * @path /users/{userId}/conversations/{conversationId}/messages/{messageId}
-     * @allow (create) User with ID 'user123' can create a message within their conversation.
-     * @deny (create) User with ID 'user123' cannot create a message within a conversation under 'user456' profile.
-     * @principle Enforces document ownership for writes.
-     */
-    match /users/{userId}/conversations/{conversationId}/messages/{messageId} {
-      allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
-      allow create: if isOwner(userId);
-      allow update: if isExistingOwner(userId);
-      allow delete: if isExistingOwner(userId);
+    // Allow read access to any authenticated user
+    match /{document=**} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null;
+      allow update: if request.auth != null;
+      allow delete: if request.auth != null;
     }
   }
 }

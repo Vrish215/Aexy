@@ -1,183 +1,186 @@
 /**
- * @file Firestore Security Rules for Aexy English Learning App
+ * @fileOverview Firestore Security Rules for the Aexy application.
  *
- * @Core Philosophy:
- * This ruleset enforces a strict user-ownership model for personal data while allowing public read access to shared resources like scenarios.
+ * Core Philosophy:
+ * This ruleset enforces a strict user-ownership model. Each user has full control over their own data,
+ * and no user can access another user's data. All data is nested under /users/{userId}.
  *
- * @Data Structure:
- * - User profiles are stored under `/users/{userId}`.
- * - User-specific data (daily usage, subscriptions, conversations, messages) are stored in subcollections under `/users/{userId}`.
- * - Scenarios are stored in a top-level `/scenarios/{scenarioId}` collection.
+ * Data Structure:
+ * - /users/{userId}: Stores user profile information.
+ * - /users/{userId}/daily_usage/{dailyUsageId}: Tracks daily conversation usage.
+ * - /users/{userId}/subscriptions/{subscriptionId}: Stores user subscription details.
+ * - /users/{userId}/conversations/{conversationId}: Stores conversation data.
+ * - /users/{userId}/conversations/{conversationId}/messages/{messageId}: Stores individual messages within a conversation.
  *
- * @Key Security Decisions:
- * - Users can only access their own profile and related data.
- * - Scenarios are publicly readable.
- * - Data consistency between the path and the document's internal `userId` field is enforced on creation and updates.
+ * Key Security Decisions:
+ * - Users can only access data under their own /users/{userId} path.
+ * - Listing of user documents is disallowed to prevent information disclosure.
+ * - Data required for authorization (userId) is denormalized into subcollection documents
+ *   to avoid costly `get()` calls in the security rules.
  *
- * @Denormalization for Authorization:
- *   - The `userId` is denormalized into the DailyUsage, Subscription, Conversation, and Message documents to allow for simple owner checks without additional reads.
+ * Denormalization for Authorization:
+ * The `userId` field is denormalized into the `DailyUsage`, `Subscription`, and `Conversation` documents. This allows the security rules to efficiently verify user ownership without needing to perform additional reads.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Controls access to user profile documents.
+     * @description Enforces that only the authenticated user can read/write their own user document.
      * @path /users/{userId}
-     * @allow (create) - Authenticated user with matching userId in the document.
-     * @allow (get, update, delete) - Authenticated user who is the owner of the document.
-     * @deny (create) - Authenticated user with non-matching userId in the document.
-     * @deny (get, update, delete) - Any other user.
-     * @principle Enforces document ownership for all operations.
+     * @allow (create) User with ID 'user123' can create their own profile.
+     * @deny (create) User with ID 'user456' cannot create a profile with ID 'user123'.
+     * @allow (get) User with ID 'user123' can read their own profile.
+     * @deny (get) User with ID 'user456' cannot read profile with ID 'user123'.
+     * @allow (update) User with ID 'user123' can update their own profile.
+     * @deny (update) User with ID 'user456' cannot update profile with ID 'user123'.
+     * @allow (delete) User with ID 'user123' can delete their own profile.
+     * @deny (delete) User with ID 'user456' cannot delete profile with ID 'user123'.
+     * @principle Enforces document ownership and prevents unauthorized access to user profiles.
      */
     match /users/{userId} {
+      function isOwner(userId) {
+        return request.auth != null && request.auth.uid == userId;
+      }
+
       function isSignedIn() {
         return request.auth != null;
-      }
-
-      function isOwner(userId) {
-        return request.auth.uid == userId;
-      }
-
-      function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null;
       }
 
       allow get: if isOwner(userId);
       allow list: if false;
-      allow create: if isSignedIn() && request.resource.data.id == userId;
-      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
-      allow delete: if isExistingOwner(userId);
+      allow create: if isSignedIn() && request.auth.uid == userId;
+      allow update: if isOwner(userId);
+      allow delete: if isOwner(userId);
     }
 
     /**
-     * @description Controls access to daily usage documents.
-     * @path /users/{userId}/dailyUsage/{dailyUsageId}
-     * @allow (create) - Authenticated user with matching userId in the document.
-     * @allow (get, update, delete) - Authenticated user who is the owner of the document.
-     * @deny (create) - Authenticated user with non-matching userId in the document.
-     * @deny (get, update, delete) - Any other user.
-     * @principle Enforces document ownership for all operations.
+     * @description Enforces that only the authenticated user can read/write their own daily usage documents.
+     * @path /users/{userId}/daily_usage/{dailyUsageId}
+     * @allow (create) User with ID 'user123' can create a daily usage document under their profile.
+     * @deny (create) User with ID 'user456' cannot create a daily usage document under user 'user123'.
+     * @allow (get) User with ID 'user123' can read their own daily usage document.
+     * @deny (get) User with ID 'user456' cannot read daily usage document under user 'user123'.
+     * @allow (update) User with ID 'user123' can update their own daily usage document.
+     * @deny (update) User with ID 'user456' cannot update daily usage document under user 'user123'.
+     * @allow (delete) User with ID 'user123' can delete their own daily usage document.
+     * @deny (delete) User with ID 'user456' cannot delete daily usage document under user 'user123'.
+     * @principle Enforces document ownership and prevents unauthorized access to daily usage data.
      */
-    match /users/{userId}/dailyUsage/{dailyUsageId} {
+    match /users/{userId}/daily_usage/{dailyUsageId} {
+      function isOwner(userId) {
+        return request.auth != null && request.auth.uid == userId;
+      }
+
       function isSignedIn() {
         return request.auth != null;
       }
 
-      function isOwner(userId) {
-        return request.auth.uid == userId;
-      }
-
       function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null;
+        return isOwner(userId) && resource.data.userId == userId;
       }
-
       allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
-      allow create: if isSignedIn() && request.resource.data.userId == userId;
-      allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
+      allow list: if false;
+      allow create: if isSignedIn() && request.auth.uid == userId;
+      allow update: if isExistingOwner(userId);
       allow delete: if isExistingOwner(userId);
     }
 
     /**
-     * @description Controls access to subscription documents.
+     * @description Enforces that only the authenticated user can read/write their own subscription documents.
      * @path /users/{userId}/subscriptions/{subscriptionId}
-     * @allow (create) - Authenticated user with matching userId in the document.
-     * @allow (get, update, delete) - Authenticated user who is the owner of the document.
-     * @deny (create) - Authenticated user with non-matching userId in the document.
-     * @deny (get, update, delete) - Any other user.
-     * @principle Enforces document ownership for all operations.
+     * @allow (create) User with ID 'user123' can create a subscription document under their profile.
+     * @deny (create) User with ID 'user456' cannot create a subscription document under user 'user123'.
+     * @allow (get) User with ID 'user123' can read their own subscription document.
+     * @deny (get) User with ID 'user456' cannot read subscription document under user 'user123'.
+     * @allow (update) User with ID 'user123' can update their own subscription document.
+     * @deny (update) User with ID 'user456' cannot update subscription document under user 'user123'.
+     * @allow (delete) User with ID 'user123' can delete their own subscription document.
+     * @deny (delete) User with ID 'user456' cannot delete subscription document under user 'user123'.
+     * @principle Enforces document ownership and prevents unauthorized access to subscription data.
      */
     match /users/{userId}/subscriptions/{subscriptionId} {
+      function isOwner(userId) {
+        return request.auth != null && request.auth.uid == userId;
+      }
+
       function isSignedIn() {
         return request.auth != null;
       }
 
-      function isOwner(userId) {
-        return request.auth.uid == userId;
-      }
-
       function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null;
+        return isOwner(userId) && resource.data.userId == userId;
       }
-
       allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
-      allow create: if isSignedIn() && request.resource.data.userId == userId;
-      allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
+      allow list: if false;
+      allow create: if isSignedIn() && request.auth.uid == userId;
+      allow update: if isExistingOwner(userId);
       allow delete: if isExistingOwner(userId);
     }
 
     /**
-     * @description Controls access to scenario documents.
-     * @path /scenarios/{scenarioId}
-     * @allow (get, list) - Any user can read scenario data.
-     * @deny (create, update, delete) - No user can modify scenarios.
-     * @principle Allows public read access; restricts writes.
-     */
-    match /scenarios/{scenarioId} {
-      allow get: if true;
-      allow list: if true;
-      allow create: if false;
-      allow update: if false;
-      allow delete: if false;
-    }
-
-    /**
-     * @description Controls access to conversation documents.
+     * @description Enforces that only the authenticated user can read/write their own conversation documents.
      * @path /users/{userId}/conversations/{conversationId}
-     * @allow (create) - Authenticated user with matching userId in the document.
-     * @allow (get, update, delete) - Authenticated user who is the owner of the document.
-     * @deny (create) - Authenticated user with non-matching userId in the document.
-     * @deny (get, update, delete) - Any other user.
-     * @principle Enforces document ownership for all operations.
+     * @allow (create) User with ID 'user123' can create a conversation document under their profile.
+     * @deny (create) User with ID 'user456' cannot create a conversation document under user 'user123'.
+     * @allow (get) User with ID 'user123' can read their own conversation document.
+     * @deny (get) User with ID 'user456' cannot read conversation document under user 'user123'.
+     * @allow (update) User with ID 'user123' can update their own conversation document.
+     * @deny (update) User with ID 'user456' cannot update conversation document under user 'user123'.
+     * @allow (delete) User with ID 'user123' can delete their own conversation document.
+     * @deny (delete) User with ID 'user456' cannot delete conversation document under user 'user123'.
+     * @principle Enforces document ownership and prevents unauthorized access to conversation data.
      */
     match /users/{userId}/conversations/{conversationId} {
+      function isOwner(userId) {
+        return request.auth != null && request.auth.uid == userId;
+      }
+
       function isSignedIn() {
         return request.auth != null;
       }
 
-      function isOwner(userId) {
-        return request.auth.uid == userId;
-      }
-
       function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null;
+        return isOwner(userId) && resource.data.userId == userId;
       }
 
       allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
-      allow create: if isSignedIn() && request.resource.data.userId == userId;
-      allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
+      allow list: if false;
+      allow create: if isSignedIn() && request.auth.uid == userId;
+      allow update: if isExistingOwner(userId);
       allow delete: if isExistingOwner(userId);
     }
 
     /**
-     * @description Controls access to message documents within a conversation.
+     * @description Enforces that only the authenticated user can read/write their own message documents within their conversations.
      * @path /users/{userId}/conversations/{conversationId}/messages/{messageId}
-     * @allow (create) - Authenticated user with matching userId in the document.
-     * @allow (get, update, delete) - Authenticated user who is the owner of the document.
-     * @deny (create) - Authenticated user with non-matching userId in the document.
-     * @deny (get, update, delete) - Any other user.
-     * @principle Enforces document ownership for all operations.
+     * @allow (create) User with ID 'user123' can create a message document within their conversation.
+     * @deny (create) User with ID 'user456' cannot create a message document within user 'user123's conversation.
+     * @allow (get) User with ID 'user123' can read their own message document within their conversation.
+     * @deny (get) User with ID 'user456' cannot read message document within user 'user123's conversation.
+     * @allow (update) User with ID 'user123' can update their own message document within their conversation.
+     * @deny (update) User with ID 'user456' cannot update message document within user 'user123's conversation.
+     * @allow (delete) User with ID 'user123' can delete their own message document within their conversation.
+     * @deny (delete) User with ID 'user456' cannot delete message document within user 'user123's conversation.
+     * @principle Enforces document ownership and prevents unauthorized access to message data.
      */
     match /users/{userId}/conversations/{conversationId}/messages/{messageId} {
+      function isOwner(userId) {
+        return request.auth != null && request.auth.uid == userId;
+      }
+
       function isSignedIn() {
         return request.auth != null;
       }
 
-      function isOwner(userId) {
-        return request.auth.uid == userId;
-      }
-
-       function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null;
+      function isExistingOwner(userId) {
+        return isOwner(userId) && resource.data.userId == userId;
       }
 
       allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
-      allow create: if isSignedIn() && request.resource.data.userId == userId;
-      allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
+      allow list: if false;
+      allow create: if isSignedIn() && request.auth.uid == userId;
+      allow update: if isExistingOwner(userId);
       allow delete: if isExistingOwner(userId);
     }
   }

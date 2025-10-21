@@ -9,7 +9,7 @@ import type { Scenario, User, Conversation, DailyUsage, ConversationSummary } fr
 import { Skeleton } from '@/components/ui/skeleton';
 import { useUser, useFirestore, useCollection, useDoc, useMemoFirebase } from '@/firebase';
 import { useRouter } from 'next/navigation';
-import { collection, query, orderBy, limit, doc, getDoc } from 'firebase/firestore';
+import { collection, query, orderBy, limit, doc, getDoc, where } from 'firebase/firestore';
 import { ConversationHistoryCard } from '@/components/dashboard/ConversationHistoryCard';
 import { Separator } from '@/components/ui/separator';
 import { format } from 'date-fns';
@@ -27,13 +27,14 @@ export default function DashboardPage() {
   const [selectedSummary, setSelectedSummary] = useState<ConversationSummary | null>(null);
 
 
-  // Fetch recent conversations
+  // Fetch recent conversations that have ended
   const conversationsQuery = useMemoFirebase(() => {
     if (!firestore || !authUser?.uid) return null;
     return query(
       collection(firestore, 'users', authUser.uid, 'conversations'),
-      orderBy('startedAt', 'desc'),
-      limit(5)
+      where('status', '==', 'ended'),
+      orderBy('endedAt', 'desc'),
+      limit(4)
     );
   }, [firestore, authUser?.uid]);
   const { data: conversations, isLoading: conversationsLoading } = useCollection<Conversation>(conversationsQuery);

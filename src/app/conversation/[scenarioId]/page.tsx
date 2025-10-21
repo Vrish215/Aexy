@@ -18,7 +18,7 @@ import { useUser, useFirestore } from '@/firebase';
 import { addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { useRouter, useParams } from 'next/navigation';
 import { collection, doc, serverTimestamp, getDoc, runTransaction, increment } from 'firebase/firestore';
-import { format, subDays, isSameDay } from 'date-fns';
+import { format, subDays } from 'date-fns';
 
 export default function ConversationPage() {
   const params = useParams();
@@ -251,7 +251,7 @@ export default function ConversationPage() {
 
               // 2. Update Streak
               const lastActiveDate = userData.lastActiveDate;
-              let newStreak = userData.streak;
+              let newStreak = userData.streak || 0;
 
               if (lastActiveDate) {
                   if(lastActiveDate === yesterdayStr) {

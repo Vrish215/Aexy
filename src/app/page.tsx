@@ -8,7 +8,7 @@ import { useUser } from '@/firebase';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { signInWithEmailAndPassword, createUserWithEmailAndPassword, UserCredential } from 'firebase/auth';
+import { signInWithEmailAndPassword, UserCredential } from 'firebase/auth';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { useFirestore } from '@/firebase';
 import type { Tier, User } from '@/lib/types';
@@ -37,11 +37,11 @@ export default function LoginPage() {
     const userSnap = await getDoc(userRef);
 
     if (!userSnap.exists()) {
-      // Determine tier based on email used for sign-up
+      // Determine tier based on email if the user profile doesn't exist yet
       let tier: Tier = 'FREE';
-      if (email.toLowerCase() === 'premium@test.com') {
+      if (loggedInUser.email?.toLowerCase() === 'premium@test.com') {
         tier = 'PREMIUM';
-      } else if (email.toLowerCase() === 'standard@test.com') {
+      } else if (loggedInUser.email?.toLowerCase() === 'standard@test.com') {
         tier = 'STANDARD';
       }
       
@@ -69,20 +69,7 @@ export default function LoginPage() {
       const userCredential = await signInWithEmailAndPassword(auth, lowerCaseEmail, password);
       await handleAuthSuccess(userCredential);
     } catch (e: any) {
-      if (e.code === 'auth/user-not-found') {
-        // If user does not exist, create a new account
-        try {
-          const userCredential = await createUserWithEmailAndPassword(auth, lowerCaseEmail, password);
-          await handleAuthSuccess(userCredential);
-        } catch (e2: any) {
-           setError(`An unexpected error occurred during sign-up: ${e2.message}`);
-        }
-      } else if (e.code === 'auth/wrong-password' || e.code === 'auth/invalid-credential') {
-          setError('Invalid email or password. Please try again.');
-      }
-      else {
-          setError(`An unexpected error occurred: ${e.message}`);
-      }
+        setError('Invalid email or password. Please try again.');
     } finally {
       setIsSigningIn(false);
     }
@@ -101,7 +88,7 @@ export default function LoginPage() {
         <div className="rounded-lg border bg-card text-card-foreground shadow-sm">
           <div className="flex flex-col space-y-1.5 p-6">
             <h3 className="text-2xl font-semibold leading-none tracking-tight text-center">Welcome</h3>
-            <p className="text-sm text-muted-foreground text-center">Sign in or create a test account</p>
+            <p className="text-sm text-muted-foreground text-center">Sign in with a test account</p>
           </div>
           <div className="p-6 pt-0 space-y-4">
              <div className="space-y-2">
@@ -114,13 +101,12 @@ export default function LoginPage() {
              </div>
              {error && <p className="text-sm text-destructive">{error}</p>}
             <Button onClick={handleSignIn} className="w-full" disabled={isSigningIn}>
-              {isSigningIn ? 'Signing In...' : 'Sign In / Sign Up'}
+              {isSigningIn ? 'Signing In...' : 'Sign In'}
             </Button>
           </div>
         </div>
         <div className="mt-4 rounded-lg border bg-card p-4 text-sm text-card-foreground">
-            <h4 className="font-semibold mb-2">Use password <span className="font-mono text-primary">"password"</span> for any account.</h4>
-            <p className="text-xs text-muted-foreground mb-2">If the account doesn't exist, it will be created for you.</p>
+            <h4 className="font-semibold mb-2">Use password <span className="font-mono text-primary">"password"</span> for any test account.</h4>
             <ul className="list-disc pl-5 text-muted-foreground space-y-1">
                 <li><span className="font-medium text-foreground">Free Tier:</span> user@test.com</li>
                 <li><span className="font-medium text-foreground">Standard Tier:</span> standard@test.com</li>

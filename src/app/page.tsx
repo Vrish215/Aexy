@@ -66,12 +66,16 @@ export default function LoginPage() {
       const userCredential = await signInWithEmailAndPassword(auth, email, password);
       await handleAuthSuccess(userCredential);
     } catch (e: any) {
-      if (e.code === 'auth/user-not-found') {
+      if (e.code === 'auth/user-not-found' || e.code === 'auth/invalid-credential') {
         try {
           const userCredential = await createUserWithEmailAndPassword(auth, email, password);
           await handleAuthSuccess(userCredential);
         } catch (e2: any) {
-          setError(e2.message);
+           if (e2.code === 'auth/email-already-in-use') {
+             setError("Incorrect password. Please try again.");
+           } else {
+             setError(e2.message);
+           }
         }
       } else {
           setError(e.message);
@@ -107,7 +111,7 @@ export default function LoginPage() {
              </div>
              {error && <p className="text-sm text-destructive">{error}</p>}
             <Button onClick={handleSignIn} className="w-full" disabled={isSigningIn}>
-              {isSigningIn ? 'Signing In...' : 'Sign In with Email'}
+              {isSigningIn ? 'Signing In...' : 'Sign In or Create Account'}
             </Button>
           </div>
         </div>

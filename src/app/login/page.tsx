@@ -2,7 +2,7 @@
 
 import { useAuth } from '@/firebase';
 import { Logo } from '@/components/logo';
-import { EmailAuthProvider, GoogleAuthProvider } from 'firebase/auth';
+import { GoogleAuthProvider } from 'firebase/auth';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useUser } from '@/firebase';
@@ -102,6 +102,14 @@ export default function LoginPage() {
                 Google
             </Button>
           </div>
+        </div>
+        <div className="mt-4 rounded-lg border bg-card p-4 text-sm text-card-foreground">
+            <h4 className="font-semibold mb-2">Test Accounts (any password):</h4>
+            <ul className="list-disc pl-5 text-muted-foreground space-y-1">
+                <li><span className="font-medium text-foreground">Free Tier:</span> user@test.com</li>
+                <li><span className="font-medium text-foreground">Standard Tier:</span> standard@test.com</li>
+                <li><span className="font-medium text-foreground">Premium Tier:</span> premium@test.com</li>
+            </ul>
         </div>
       </div>
     </div>

@@ -20,8 +20,7 @@ import { useRouter } from 'next/navigation';
 import { collection, doc, serverTimestamp, getDoc } from 'firebase/firestore';
 
 export default function ConversationPage({ params }: { params: { scenarioId: string } }) {
-  const promise = use(Promise.resolve(params));
-  const { scenarioId: scenarioIdParam } = promise;
+  const { scenarioId: scenarioIdParam } = params;
   
   const { user: authUser, isUserLoading } = useUser();
   const firestore = useFirestore();

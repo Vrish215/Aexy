@@ -8,7 +8,7 @@ import { MessageBubble } from '@/components/conversation/MessageBubble';
 import { TypingIndicator } from '@/components/conversation/TypingIndicator';
 import { getScenarioById } from '@/lib/data';
 import type { Message, Scenario, User, ConversationSummary } from '@/lib/types';
-import { useEffect, useRef, useState, useTransition } from 'react';
+import { useEffect, useRef, useState, useTransition, use } from 'react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useToast } from '@/hooks/use-toast';
 import { PlaceHolderImages } from '@/lib/placeholder-images';

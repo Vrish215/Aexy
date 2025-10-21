@@ -4,12 +4,12 @@ import { getScenarios, getTierLimit } from '@/lib/data';
 import { DashboardHeader } from '@/components/dashboard/DashboardHeader';
 import { ScenarioCard } from '@/components/dashboard/ScenarioCard';
 import { Logo } from '@/components/logo';
-import { useEffect, useState, useMemo } from 'react';
-import type { Scenario, User, Conversation } from '@/lib/types';
+import { useEffect, useState } from 'react';
+import type { Scenario, User, Conversation, Tier } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { useUser, useFirestore, useCollection, useMemoFirebase, setDocumentNonBlocking } from '@/firebase';
 import { useRouter } from 'next/navigation';
-import { collection, query, where, orderBy, limit, doc, getDoc } from 'firebase/firestore';
+import { collection, query, orderBy, limit, doc, getDoc } from 'firebase/firestore';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { ConversationHistoryCard } from '@/components/dashboard/ConversationHistoryCard';
 import { Separator } from '@/components/ui/separator';
@@ -50,16 +50,25 @@ export default function DashboardPage() {
         if (userSnap.exists()) {
           fetchedUser = userSnap.data() as User;
         } else {
+          // Determine tier based on email for new users
+          let tier: Tier = 'FREE';
+          if (authUser.email === 'premium@test.com') {
+            tier = 'PREMIUM';
+          } else if (authUser.email === 'standard@test.com') {
+            tier = 'STANDARD';
+          }
+
           // Create a default user profile if it doesn't exist
           fetchedUser = {
             id: authUser.uid,
             email: authUser.email,
-            tier: 'FREE',
+            tier: tier,
             conversationsToday: 0,
             streak: 0,
             level: 'Beginner',
             avatar: PlaceHolderImages.find(img => img.id === 'user-avatar')?.imageUrl || '',
           };
+          setDocumentNonBlocking(userRef, fetchedUser, {});
         }
         setUser(fetchedUser);
         setUsageLimit(getTierLimit(fetchedUser.tier));

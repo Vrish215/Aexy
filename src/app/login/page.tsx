@@ -2,31 +2,63 @@
 
 import { useAuth } from '@/firebase';
 import { Logo } from '@/components/logo';
-import StyledFirebaseAuth from 'react-firebaseui/StyledFirebaseAuth';
 import { EmailAuthProvider, GoogleAuthProvider } from 'firebase/auth';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useUser } from '@/firebase';
-
-const uiConfig = {
-  signInFlow: 'popup',
-  signInSuccessUrl: '/',
-  signInOptions: [
-    GoogleAuthProvider.PROVIDER_ID,
-    EmailAuthProvider.PROVIDER_ID,
-  ],
-};
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { signInWithEmailAndPassword, createUserWithEmailAndPassword, signInWithPopup } from 'firebase/auth';
 
 export default function LoginPage() {
   const auth = useAuth();
   const router = useRouter();
   const { user, isUserLoading } = useUser();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [isSigningIn, setIsSigningIn] = useState(false);
 
   useEffect(() => {
     if (!isUserLoading && user) {
       router.push('/');
     }
   }, [user, isUserLoading, router]);
+
+  const handleSignIn = async () => {
+    if (!auth) return;
+    setIsSigningIn(true);
+    setError(null);
+    try {
+      await signInWithEmailAndPassword(auth, email, password);
+      router.push('/');
+    } catch (e: any) {
+      try {
+        await createUserWithEmailAndPassword(auth, email, password);
+        router.push('/');
+      } catch (e2: any) {
+        setError(e2.message);
+      }
+    } finally {
+      setIsSigningIn(false);
+    }
+  };
+
+  const handleGoogleSignIn = async () => {
+    if (!auth) return;
+    setIsSigningIn(true);
+    setError(null);
+    try {
+      const provider = new GoogleAuthProvider();
+      await signInWithPopup(auth, provider);
+      router.push('/');
+    } catch (e: any) {
+      setError(e.message);
+    } finally {
+      setIsSigningIn(false);
+    }
+  };
 
   if (isUserLoading || user) {
     return null; // Or a loading spinner
@@ -41,10 +73,34 @@ export default function LoginPage() {
         <div className="rounded-lg border bg-card text-card-foreground shadow-sm">
           <div className="flex flex-col space-y-1.5 p-6">
             <h3 className="text-2xl font-semibold leading-none tracking-tight text-center">Welcome Back</h3>
-            <p className="text-sm text-muted-foreground text-center">Sign in to continue your practice</p>
+            <p className="text-sm text-muted-foreground text-center">Sign in or create an account to continue</p>
           </div>
-          <div className="p-6 pt-0">
-             {auth && <StyledFirebaseAuth uiConfig={uiConfig} firebaseAuth={auth} />}
+          <div className="p-6 pt-0 space-y-4">
+             <div className="space-y-2">
+                <Label htmlFor="email">Email</Label>
+                <Input id="email" type="email" placeholder="m@example.com" value={email} onChange={(e) => setEmail(e.target.value)} disabled={isSigningIn} />
+             </div>
+             <div className="space-y-2">
+                <Label htmlFor="password">Password</Label>
+                <Input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} disabled={isSigningIn} />
+             </div>
+             {error && <p className="text-sm text-destructive">{error}</p>}
+            <Button onClick={handleSignIn} className="w-full" disabled={isSigningIn}>
+              {isSigningIn ? 'Signing In...' : 'Sign In with Email'}
+            </Button>
+            <div className="relative">
+                <div className="absolute inset-0 flex items-center">
+                    <span className="w-full border-t" />
+                </div>
+                <div className="relative flex justify-center text-xs uppercase">
+                    <span className="bg-card px-2 text-muted-foreground">
+                    Or continue with
+                    </span>
+                </div>
+            </div>
+            <Button variant="outline" className="w-full" onClick={handleGoogleSignIn} disabled={isSigningIn}>
+                Google
+            </Button>
           </div>
         </div>
       </div>

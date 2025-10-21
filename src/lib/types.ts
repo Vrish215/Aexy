@@ -53,5 +53,9 @@ export interface Conversation {
     scenarioTitle: string;
     startedAt: Timestamp;
     endedAt?: Timestamp;
-    lastMessage: Message;
+    lastMessage: {
+        role: 'user' | 'ai',
+        content: string,
+        timestamp: Timestamp | string,
+    };
 }

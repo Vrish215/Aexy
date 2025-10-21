@@ -8,8 +8,7 @@
       "properties": {
         "id": {
           "type": "string",
-          "description": "Unique identifier for the user.",
-          "format": "uuid"
+          "description": "Unique identifier for the user entity."
         },
         "email": {
           "type": "string",
@@ -18,8 +17,7 @@
         },
         "tier": {
           "type": "string",
-          "description": "Subscription tier of the user (FREE, STANDARD, PREMIUM).",
-          "format": "string"
+          "description": "Subscription tier of the user (FREE, STANDARD, PREMIUM)."
         },
         "createdAt": {
           "type": "string",
@@ -36,26 +34,24 @@
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "DailyUsage",
       "type": "object",
-      "description": "Tracks the daily usage of conversation turns for a user.",
+      "description": "Tracks the daily usage of conversations for a user.",
       "properties": {
         "id": {
           "type": "string",
-          "description": "Unique identifier for the daily usage record.",
-          "format": "uuid"
+          "description": "Unique identifier for the daily usage record."
         },
         "userId": {
           "type": "string",
-          "description": "Reference to User. (Relationship: User 1:N DailyUsage)",
-          "format": "uuid"
+          "description": "Reference to User. (Relationship: User 1:N DailyUsage)"
         },
         "date": {
           "type": "string",
-          "description": "The date for which the usage is being tracked.",
+          "description": "Date for which the usage is recorded.",
           "format": "date"
         },
         "conversationsCount": {
           "type": "number",
-          "description": "The number of conversations started by the user on the given date."
+          "description": "Number of conversations started by the user on this date."
         }
       },
       "required": [
@@ -72,21 +68,19 @@
       "properties": {
         "id": {
           "type": "string",
-          "description": "Unique identifier for the subscription.",
-          "format": "uuid"
+          "description": "Unique identifier for the subscription record."
         },
         "userId": {
           "type": "string",
-          "description": "Reference to User. (Relationship: User 1:N Subscription)",
-          "format": "uuid"
+          "description": "Reference to User. (Relationship: User 1:N Subscription)"
         },
         "tier": {
           "type": "string",
-          "description": "The subscription tier (FREE, STANDARD, PREMIUM)."
+          "description": "Subscription tier (FREE, STANDARD, PREMIUM)."
         },
         "status": {
           "type": "string",
-          "description": "The status of the subscription (active, inactive, cancelled)."
+          "description": "Status of the subscription (active, inactive, cancelled)."
         },
         "startDate": {
           "type": "string",
@@ -95,7 +89,7 @@
         },
         "endDate": {
           "type": "string",
-          "description": "Timestamp indicating when the subscription ends.",
+          "description": "Timestamp indicating when the subscription ends (if applicable).",
           "format": "date-time"
         }
       },
@@ -103,7 +97,7 @@
         "id",
         "userId",
         "tier",
-        "status"
+        "startDate"
       ]
     },
     "Conversation": {
@@ -114,13 +108,11 @@
       "properties": {
         "id": {
           "type": "string",
-          "description": "Unique identifier for the conversation.",
-          "format": "uuid"
+          "description": "Unique identifier for the conversation."
         },
         "userId": {
           "type": "string",
-          "description": "Reference to User. (Relationship: User 1:N Conversation)",
-          "format": "uuid"
+          "description": "Reference to User. (Relationship: User 1:N Conversation)"
         },
         "scenarioId": {
           "type": "number",
@@ -128,7 +120,7 @@
         },
         "status": {
           "type": "string",
-          "description": "The status of the conversation (active, ended)."
+          "description": "Status of the conversation (active, ended)."
         },
         "startedAt": {
           "type": "string",
@@ -145,7 +137,6 @@
         "id",
         "userId",
         "scenarioId",
-        "status",
         "startedAt"
       ]
     },
@@ -157,26 +148,23 @@
       "properties": {
         "id": {
           "type": "string",
-          "description": "Unique identifier for the message.",
-          "format": "uuid"
+          "description": "Unique identifier for the message."
         },
         "conversationId": {
           "type": "string",
-          "description": "Reference to Conversation. (Relationship: Conversation 1:N Message)",
-          "format": "uuid"
+          "description": "Reference to Conversation. (Relationship: Conversation 1:N Message)"
         },
         "role": {
           "type": "string",
-          "description": "The role of the message sender (user or ai)."
+          "description": "Role of the message sender (user or ai)."
         },
         "content": {
           "type": "string",
-          "description": "The content of the message."
+          "description": "Content of the message."
         },
         "feedback": {
           "type": "string",
-          "description": "Feedback on the message (grammar, pronunciation). JSON format.",
-          "format": "string"
+          "description": "Feedback on the message (grammar, pronunciation), stored as a JSON string."
         },
         "createdAt": {
           "type": "string",
@@ -196,31 +184,31 @@
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Scenario",
       "type": "object",
-      "description": "Represents a scenario for a conversation.",
+      "description": "Represents a scenario or lesson available to the user.",
       "properties": {
         "id": {
-          "type": "number",
+          "type": "string",
           "description": "Unique identifier for the scenario."
         },
         "title": {
           "type": "string",
-          "description": "The title of the scenario."
+          "description": "Title of the scenario."
         },
         "difficulty": {
           "type": "string",
-          "description": "The difficulty level of the scenario."
+          "description": "Difficulty level of the scenario (Beginner, Intermediate, Advanced)."
         },
         "duration": {
           "type": "string",
-          "description": "The estimated duration of the scenario."
+          "description": "Estimated duration of the scenario."
         },
         "isPremium": {
           "type": "boolean",
-          "description": "Indicates if the scenario is only available for premium users."
+          "description": "Indicates if the scenario is premium (available only to subscribed users)."
         },
         "initialPrompt": {
           "type": "string",
-          "description": "The initial prompt for the AI in this scenario."
+          "description": "The initial prompt or starting text for the scenario."
         }
       },
       "required": [
@@ -248,11 +236,11 @@
           "schema": {
             "$ref": "#/backend/entities/User"
           },
-          "description": "Stores user profiles. Documents are uniquely identified by the Firebase Auth UID. Contains user profile information and denormalized tier information for authorization independence.",
+          "description": "Stores user profiles. Uses path-based ownership: only the authenticated user can read/write their own document.",
           "params": [
             {
               "name": "userId",
-              "description": "The Firebase Auth UID of the user."
+              "description": "The unique identifier of the user."
             }
           ]
         }
@@ -264,11 +252,11 @@
           "schema": {
             "$ref": "#/backend/entities/DailyUsage"
           },
-          "description": "Tracks daily conversation usage for each user.  Each document represents a single day's usage. The 'userId' parameter ensures only the user or an admin can access their own usage data.",
+          "description": "Tracks daily conversation usage for each user. Uses path-based ownership: only the user can read/write their usage data. Includes denormalized 'userId' for authorization independence.",
           "params": [
             {
               "name": "userId",
-              "description": "The Firebase Auth UID of the user."
+              "description": "The unique identifier of the user."
             },
             {
               "name": "dailyUsageId",
@@ -284,15 +272,31 @@
           "schema": {
             "$ref": "#/backend/entities/Subscription"
           },
-          "description": "Stores subscription information for each user. The 'userId' parameter ensures only the user or an admin can access their own subscription data.",
+          "description": "Stores subscription information for each user. Uses path-based ownership: only the user can read/write their subscription data. Includes denormalized 'userId' for authorization independence.",
           "params": [
             {
               "name": "userId",
-              "description": "The Firebase Auth UID of the user."
+              "description": "The unique identifier of the user."
             },
             {
               "name": "subscriptionId",
-              "description": "The unique identifier for the subscription."
+              "description": "The unique identifier for the subscription record."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/scenarios/{scenarioId}",
+        "definition": {
+          "entityName": "Scenario",
+          "schema": {
+            "$ref": "#/backend/entities/Scenario"
+          },
+          "description": "Stores the available conversation scenarios. All users can read scenario data.",
+          "params": [
+            {
+              "name": "scenarioId",
+              "description": "The unique identifier for the scenario."
             }
           ]
         }
@@ -304,11 +308,11 @@
           "schema": {
             "$ref": "#/backend/entities/Conversation"
           },
-          "description": "Stores conversation data for each user. The 'userId' parameter ensures only the user can access their own conversation data.",
+          "description": "Stores conversation metadata for each user. Uses path-based ownership: only the user can read/write their conversation data. Includes denormalized 'userId' for authorization independence.",
           "params": [
             {
               "name": "userId",
-              "description": "The Firebase Auth UID of the user."
+              "description": "The unique identifier of the user."
             },
             {
               "name": "conversationId",
@@ -324,11 +328,11 @@
           "schema": {
             "$ref": "#/backend/entities/Message"
           },
-          "description": "Stores messages within a conversation. Nested under the 'conversations' collection to maintain data locality and simplify querying.",
+          "description": "Stores messages within a conversation. Uses path-based ownership: only the user can read/write their conversation messages. Includes denormalized 'userId' and 'conversationId' for authorization independence.",
           "params": [
             {
               "name": "userId",
-              "description": "The Firebase Auth UID of the user."
+              "description": "The unique identifier of the user."
             },
             {
               "name": "conversationId",
@@ -340,24 +344,8 @@
             }
           ]
         }
-      },
-      {
-        "path": "/scenarios/{scenarioId}",
-        "definition": {
-          "entityName": "Scenario",
-          "schema": {
-            "$ref": "#/backend/entities/Scenario"
-          },
-          "description": "Stores scenario definitions. Accessible to all users, but `isPremium` field can be used to conditionally control the visibility of a scenario based on a user's subscription status on the client.",
-          "params": [
-            {
-              "name": "scenarioId",
-              "description": "The unique identifier for the scenario."
-            }
-          ]
-        }
       }
     ],
-    "reasoning": "This Firestore structure is designed to support the Aexy English learning application, focusing on user data, conversations, and scenarios. The structure adheres to the principles of Authorization Independence, Structural Segregation, and Access Modeling to ensure security and scalability. All user-owned data is stored under the `/users/{userId}` path, and collaborative data is modeled using membership maps where applicable.\n\n**Authorization Independence:** The structure promotes authorization independence by storing the tier information directly on the User document. This eliminates the need for security rules to fetch the tier from a separate subscription document, simplifying the rules and enabling atomic operations.\n\n**Structural Segregation:**  Each document collection is homogeneous. User data, conversation data, and scenario data are stored in separate collections, each with its specific security requirements.\n\n**QAPs (Rules are not Filters):** The structure supports secure `list` operations. Path-based ownership (`/users/{userId}/...`) enables secure listing of user-specific data. Scenarios are stored in a top-level collection, allowing listing and filtering without compromising security, as premium-only filtering would happen on the client side after scenarios are retrieved from the database.\n\n**Authentication**: Firebase Authentication with the 'password' and 'anonymous' providers will be used to authenticate users.\n\nThis structure provides a solid foundation for building a secure, scalable, and maintainable application."
+    "reasoning": "This Firestore structure is designed to support the Aexy English learning app, focusing on conversation practice and subscription-based access. The design prioritizes authorization independence and easy debugging via denormalization, structural segregation, and access modeling. User data is stored in a dedicated collection, while usage and subscription details are stored in subcollections to enforce ownership and enable atomic operations. Scenarios are stored in a global collection, and conversations and messages are stored within user-specific subcollections. This structure avoids hierarchical authorization dependencies by denormalizing necessary authorization data (e.g., user tier) into child documents. It supports required QAPs by segregating data based on access needs and using path-based ownership where applicable. All security rules can be written simply based on `request.auth.uid` and document contents, without needing potentially complex `get()` operations."
   }
 }

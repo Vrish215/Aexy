@@ -2,14 +2,13 @@
 
 import { useAuth } from '@/firebase';
 import { Logo } from '@/components/logo';
-import { GoogleAuthProvider } from 'firebase/auth';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useUser } from '@/firebase';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { signInWithEmailAndPassword, createUserWithEmailAndPassword, signInWithPopup } from 'firebase/auth';
+import { signInWithEmailAndPassword, createUserWithEmailAndPassword } from 'firebase/auth';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { useFirestore } from '@/firebase';
 import type { Tier, User } from '@/lib/types';
@@ -82,21 +81,6 @@ export default function LoginPage() {
     }
   };
 
-  const handleGoogleSignIn = async () => {
-    if (!auth) return;
-    setIsSigningIn(true);
-    setError(null);
-    try {
-      const provider = new GoogleAuthProvider();
-      const userCredential = await signInWithPopup(auth, provider);
-      await handleAuthSuccess(userCredential);
-    } catch (e: any) {
-      setError(e.message);
-    } finally {
-      setIsSigningIn(false);
-    }
-  };
-
   if (isUserLoading || user) {
     return null; // Or a loading spinner
   }
@@ -124,19 +108,6 @@ export default function LoginPage() {
              {error && <p className="text-sm text-destructive">{error}</p>}
             <Button onClick={handleSignIn} className="w-full" disabled={isSigningIn}>
               {isSigningIn ? 'Signing In...' : 'Sign In with Email'}
-            </Button>
-            <div className="relative">
-                <div className="absolute inset-0 flex items-center">
-                    <span className="w-full border-t" />
-                </div>
-                <div className="relative flex justify-center text-xs uppercase">
-                    <span className="bg-card px-2 text-muted-foreground">
-                    Or continue with
-                    </span>
-                </div>
-            </div>
-            <Button variant="outline" className="w-full" onClick={handleGoogleSignIn} disabled={isSigningIn}>
-                Google
             </Button>
           </div>
         </div>

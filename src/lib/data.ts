@@ -19,6 +19,15 @@ const users: User[] = [
     streak: 100,
     level: 'Advanced',
     avatar: PlaceHolderImages.find(img => img.id === 'user-avatar')?.imageUrl || '',
+  },
+  {
+    id: '3',
+    email: 'standard@test.com',
+    tier: 'STANDARD',
+    conversationsToday: 10,
+    streak: 30,
+    level: 'Intermediate',
+    avatar: PlaceHolderImages.find(img => img.id === 'user-avatar')?.imageUrl || '',
   }
 ];
 
@@ -104,8 +113,8 @@ const tierLimits: Record<Tier, number> = {
 };
 
 // Simulate API calls
-export const getUser = async (id: string): Promise<User> => {
-  return new Promise(resolve => setTimeout(() => resolve(users.find(u => u.id === id) as User), 50));
+export const getUser = async (id: string): Promise<User | undefined> => {
+  return new Promise(resolve => setTimeout(() => resolve(users.find(u => u.id === id)), 50));
 }
 
 export const getScenarios = async (): Promise<Scenario[]> => {

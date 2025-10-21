@@ -8,12 +8,17 @@ import { MessageBubble } from '@/components/conversation/MessageBubble';
 import { TypingIndicator } from '@/components/conversation/TypingIndicator';
 import { getScenarioById, getUser } from '@/lib/data';
 import type { Message, Scenario, User, ConversationSummary } from '@/lib/types';
-import { useEffect, useRef, useState, useTransition } from 'react';
+import { useEffect, useRef, useState, useTransition, use } from 'react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useToast } from '@/hooks/use-toast';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { ConversationSummaryCard } from '@/components/conversation/ConversationSummary';
 import { Skeleton } from '@/components/ui/skeleton';
+
+// NOTE: This is a hack to get around the fact that the user is not really logged in
+// In a real app, you would get the user from a session or context
+const MOCK_USER_ID_FOR_CONVERSATION = '1';
+
 
 export default function ConversationPage({ params }: { params: { scenarioId: string } }) {
   const { scenarioId: scenarioIdParam } = params;
@@ -40,7 +45,7 @@ export default function ConversationPage({ params }: { params: { scenarioId: str
     async function loadInitialData() {
       const [fetchedScenario, fetchedUser] = await Promise.all([
         getScenarioById(scenarioId),
-        getUser('1') // mock user
+        getUser(MOCK_USER_ID_FOR_CONVERSATION) 
       ]);
       
       if (fetchedScenario && fetchedUser) {

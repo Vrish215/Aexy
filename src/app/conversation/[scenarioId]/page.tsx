@@ -16,6 +16,7 @@ import { ConversationSummaryCard } from '@/components/conversation/ConversationS
 import { Skeleton } from '@/components/ui/skeleton';
 
 export default function ConversationPage({ params }: { params: { scenarioId: string } }) {
+  const { scenarioId: scenarioIdParam } = params;
   const [scenario, setScenario] = useState<Scenario | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -30,7 +31,7 @@ export default function ConversationPage({ params }: { params: { scenarioId: str
   const aiAvatar = PlaceHolderImages.find(img => img.id === 'ai-avatar')?.imageUrl || '';
 
   useEffect(() => {
-    const scenarioId = parseInt(params.scenarioId, 10);
+    const scenarioId = parseInt(scenarioIdParam, 10);
     if (isNaN(scenarioId)) {
       // Handle invalid ID
       return;
@@ -57,7 +58,7 @@ export default function ConversationPage({ params }: { params: { scenarioId: str
     }
 
     loadInitialData();
-  }, [params.scenarioId, aiAvatar]);
+  }, [scenarioIdParam, aiAvatar]);
   
   const scrollToBottom = () => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });

@@ -53,9 +53,9 @@ export default function DashboardPage() {
         } else {
           // Determine tier based on email for new users
           let tier: Tier = 'FREE';
-          if (authUser.email === 'premium@test.com') {
+          if (authUser.email?.toLowerCase() === 'premium@test.com') {
             tier = 'PREMIUM';
-          } else if (authUser.email === 'standard@test.com') {
+          } else if (authUser.email?.toLowerCase() === 'standard@test.com') {
             tier = 'STANDARD';
           }
 

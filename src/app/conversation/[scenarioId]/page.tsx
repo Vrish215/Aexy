@@ -20,7 +20,7 @@ import { useRouter } from 'next/navigation';
 import { collection, doc, serverTimestamp, getDoc } from 'firebase/firestore';
 
 export default function ConversationPage({ params }: { params: { scenarioId: string } }) {
-  const { scenarioId: scenarioIdParam } = use(params);
+  const { scenarioId: scenarioIdParam } = params;
   
   const { user: authUser, isUserLoading } = useUser();
   const firestore = useFirestore();
@@ -112,7 +112,7 @@ export default function ConversationPage({ params }: { params: { scenarioId: str
   }, [messages, isAiTyping]);
 
   const handleSendMessage = (content: string) => {
-    if (!user || !firestore || !authUser || !conversationId) return;
+    if (!user || !firestore || !authUser || !conversationId || !scenario) return;
 
     const userMessage: Message = {
       id: `user-${Date.now()}`,
@@ -141,6 +141,7 @@ export default function ConversationPage({ params }: { params: { scenarioId: str
         const feedback = await provideRealTimeFeedback({
           message: content,
           conversationHistory,
+          scenarioTitle: scenario.title,
         });
 
         const aiMessage: Message = {

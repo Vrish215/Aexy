@@ -12,7 +12,8 @@ import {z} from 'genkit';
 
 const RealTimeFeedbackInputSchema = z.object({
   message: z.string().describe('The user message to be evaluated.'),
-  conversationHistory: z.string().describe('The history of the conversation so far.')
+  conversationHistory: z.string().describe('The history of the conversation so far.'),
+  scenarioTitle: z.string().describe('The title of the conversation scenario for context.'),
 });
 export type RealTimeFeedbackInput = z.infer<typeof RealTimeFeedbackInputSchema>;
 
@@ -38,7 +39,10 @@ const prompt = ai.definePrompt({
   input: {schema: RealTimeFeedbackInputSchema},
   output: {schema: RealTimeFeedbackOutputSchema},
   prompt: `You are an AI English tutor providing real-time feedback to a student.
-  Evaluate the student's message for grammar and pronunciation, and provide an appropriate AI response.
+  You are currently in a conversation scenario titled: "{{{scenarioTitle}}}".
+  Your response should be appropriate for this scenario (e.g., formal for a job interview, casual for a friendly chat).
+
+  Evaluate the student's message for grammar and pronunciation, and provide an appropriate AI response to continue the conversation naturally.
 
   Message: {{{message}}}
   Conversation History: {{{conversationHistory}}}

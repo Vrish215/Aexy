@@ -15,6 +15,7 @@ import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { Badge } from '../ui/badge';
 import { Separator } from '../ui/separator';
+import { ScrollArea } from '../ui/scroll-area';
 
 interface ConversationSummaryProps {
   summary: ConversationSummary;
@@ -52,8 +53,8 @@ export function ConversationSummaryCard({ summary, isOpen, onOpenChange }: Conve
 
   return (
     <AlertDialog open={isOpen} onOpenChange={onOpenChange}>
-      <AlertDialogContent className="max-w-2xl">
-        <AlertDialogHeader>
+      <AlertDialogContent className="max-w-2xl grid-rows-[auto_minmax(0,1fr)_auto] p-0 max-h-[90svh]">
+        <AlertDialogHeader className="p-6 pb-0">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 mb-4">
               <PartyPopper className="h-6 w-6 text-primary" />
           </div>
@@ -63,38 +64,40 @@ export function ConversationSummaryCard({ summary, isOpen, onOpenChange }: Conve
           </AlertDialogDescription>
         </AlertDialogHeader>
 
-        <div className="space-y-4 pt-4">
-            <Card>
-                <CardHeader>
-                    <CardTitle className="text-lg flex items-center gap-2">
-                        <Star className="h-5 w-5" />
-                        Summary
-                    </CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <p className="text-sm text-muted-foreground">{summary.overallSummary}</p>
-                </CardContent>
-            </Card>
-             <Card>
-                <CardHeader>
-                    <CardTitle className="text-lg flex items-center gap-2">
-                        <Zap className="h-5 w-5" />
-                        Performance & Suggestions
-                    </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                    <PerformanceCard title="Fluency" icon={MessageCircle} score={summary.performance.fluency.score} suggestions={summary.performance.fluency.suggestions} />
-                    <Separator />
-                    <PerformanceCard title="Grammar" icon={BookOpen} score={summary.performance.grammar.score} suggestions={summary.performance.grammar.suggestions} />
-                     <Separator />
-                    <PerformanceCard title="Pronunciation" icon={Mic} score={summary.performance.pronunciation.score} suggestions={summary.performance.pronunciation.suggestions} />
-                     <Separator />
-                    <PerformanceCard title="Vocabulary" icon={BookOpen} score={summary.performance.vocabulary.score} suggestions={summary.performance.vocabulary.suggestions} />
-                </CardContent>
-            </Card>
-        </div>
+        <ScrollArea className="h-full">
+            <div className="space-y-4 px-6 py-4">
+                <Card>
+                    <CardHeader>
+                        <CardTitle className="text-lg flex items-center gap-2">
+                            <Star className="h-5 w-5" />
+                            Summary
+                        </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <p className="text-sm text-muted-foreground">{summary.overallSummary}</p>
+                    </CardContent>
+                </Card>
+                 <Card>
+                    <CardHeader>
+                        <CardTitle className="text-lg flex items-center gap-2">
+                            <Zap className="h-5 w-5" />
+                            Performance & Suggestions
+                        </CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                        <PerformanceCard title="Fluency" icon={MessageCircle} score={summary.performance.fluency.score} suggestions={summary.performance.fluency.suggestions} />
+                        <Separator />
+                        <PerformanceCard title="Grammar" icon={BookOpen} score={summary.performance.grammar.score} suggestions={summary.performance.grammar.suggestions} />
+                         <Separator />
+                        <PerformanceCard title="Pronunciation" icon={Mic} score={summary.performance.pronunciation.score} suggestions={summary.performance.pronunciation.suggestions} />
+                         <Separator />
+                        <PerformanceCard title="Vocabulary" icon={BookOpen} score={summary.performance.vocabulary.score} suggestions={summary.performance.vocabulary.suggestions} />
+                    </CardContent>
+                </Card>
+            </div>
+        </ScrollArea>
         
-        <AlertDialogFooter className="mt-4">
+        <AlertDialogFooter className="p-6 pt-0 mt-0 border-t">
           <AlertDialogAction onClick={handleDone} className="w-full sm:w-auto">
             Done
           </AlertDialogAction>

@@ -10,7 +10,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import type { ConversationSummary } from '@/lib/types';
-import { PartyPopper, Zap, MessageCircle, Mic, BookOpen, Star } from 'lucide-react';
+import { PartyPopper, Zap, MessageCircle, BookOpen, Star } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { Badge } from '../ui/badge';
@@ -88,8 +88,6 @@ export function ConversationSummaryCard({ summary, isOpen, onOpenChange }: Conve
                         <PerformanceCard title="Fluency" icon={MessageCircle} score={summary.performance.fluency.score} suggestions={summary.performance.fluency.suggestions} />
                         <Separator />
                         <PerformanceCard title="Grammar" icon={BookOpen} score={summary.performance.grammar.score} suggestions={summary.performance.grammar.suggestions} />
-                         <Separator />
-                        <PerformanceCard title="Pronunciation" icon={Mic} score={summary.performance.pronunciation.score} suggestions={summary.performance.pronunciation.suggestions} />
                          <Separator />
                         <PerformanceCard title="Vocabulary" icon={BookOpen} score={summary.performance.vocabulary.score} suggestions={summary.performance.vocabulary.suggestions} />
                     </CardContent>

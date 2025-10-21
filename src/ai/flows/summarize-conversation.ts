@@ -1,7 +1,7 @@
 'use server';
 
 /**
- * @fileOverview Summarizes a conversation and provides scores for fluency, grammar, pronunciation, and vocabulary, along with a text summary and suggestions.
+ * @fileOverview Summarizes a conversation and provides scores for fluency, grammar, and vocabulary, along with a text summary and suggestions.
  *
  * - summarizeConversation - A function that handles the conversation summarization process.
  * - SummarizeConversationInput - The input type for the summarizeConversation function.
@@ -26,7 +26,6 @@ const SummarizeConversationOutputSchema = z.object({
   performance: z.object({
     fluency: PerformanceMetricSchema,
     grammar: PerformanceMetricSchema,
-    pronunciation: PerformanceMetricSchema,
     vocabulary: PerformanceMetricSchema,
   }).describe('Detailed performance breakdown with scores and suggestions for different aspects of the user\'s performance.'),
 });
@@ -46,10 +45,9 @@ Your task is to provide a comprehensive summary of the user's performance. The u
 
 Your output must include:
 1.  **overallSummary**: A short, encouraging paragraph summarizing the conversation and the user's overall performance.
-2.  **performance**: An object containing detailed feedback for four areas:
+2.  **performance**: An object containing detailed feedback for three areas:
     *   **fluency**: A score (0-100) and an array of specific, actionable suggestions to improve conversational flow.
     *   **grammar**: A score (0-100) and an array of suggestions, pointing out specific grammatical errors and how to correct them.
-    *   **pronunciation**: A score (0-100) and an array of suggestions for improving pronunciation, based on the text (e.g., "words that might be tricky").
     *   **vocabulary**: A score (0-100) and an array of suggestions for using more diverse or appropriate vocabulary.
 
 Conversation History:

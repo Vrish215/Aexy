@@ -43,10 +43,6 @@ export interface Message {
       score: number;
       issues: string[];
     };
-    pronunciation: {
-      score: number;
-      issues: string[];
-    };
   };
   avatar: string;
 }

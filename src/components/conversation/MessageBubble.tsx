@@ -67,7 +67,6 @@ export function MessageBubble({ message }: MessageBubbleProps) {
               <AccordionContent className="pt-2">
                 <div className="space-y-2 border-t pt-3">
                   <FeedbackSection title="Grammar" score={message.feedback.grammar.score} issues={message.feedback.grammar.issues} />
-                  <FeedbackSection title="Pronunciation" score={message.feedback.pronunciation.score} issues={message.feedback.pronunciation.issues} />
                 </div>
               </AccordionContent>
             </AccordionItem>

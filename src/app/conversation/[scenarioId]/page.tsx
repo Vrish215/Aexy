@@ -155,7 +155,6 @@ export default function ConversationPage() {
           timestamp: new Date().toISOString(),
           feedback: {
             grammar: feedback.grammar,
-            pronunciation: feedback.pronunciation,
           },
           avatar: aiAvatar,
         };
@@ -167,7 +166,6 @@ export default function ConversationPage() {
             content: feedback.ai_response,
             feedback: {
                 grammar: feedback.grammar,
-                pronunciation: feedback.pronunciation,
             },
             createdAt: serverTimestamp(),
         });

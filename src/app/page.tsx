@@ -38,9 +38,9 @@ export default function LoginPage() {
 
     if (!userSnap.exists()) {
       let tier: Tier = 'FREE';
-      if (loggedInUser.email?.toLowerCase() === 'premium@test.com') {
+      if (email.toLowerCase() === 'premium@test.com') {
         tier = 'PREMIUM';
-      } else if (loggedInUser.email?.toLowerCase() === 'standard@test.com') {
+      } else if (email.toLowerCase() === 'standard@test.com') {
         tier = 'STANDARD';
       }
       
@@ -62,23 +62,42 @@ export default function LoginPage() {
     if (!auth) return;
     setIsSigningIn(true);
     setError(null);
+    
+    const validUsers: Record<string, string> = {
+        'user@test.com': 'password',
+        'standard@test.com': 'password',
+        'premium@test.com': 'password',
+    };
+
+    const lowerCaseEmail = email.toLowerCase();
+
+    if (!(lowerCaseEmail in validUsers)) {
+        setError("This email is not registered for testing. Please use one of the test accounts.");
+        setIsSigningIn(false);
+        return;
+    }
+    
+    if (password !== validUsers[lowerCaseEmail]) {
+        setError("Incorrect password. The password is 'password'.");
+        setIsSigningIn(false);
+        return;
+    }
+
     try {
-      const userCredential = await signInWithEmailAndPassword(auth, email, password);
+      // First, try to sign in.
+      const userCredential = await signInWithEmailAndPassword(auth, lowerCaseEmail, password);
       await handleAuthSuccess(userCredential);
     } catch (e: any) {
+      // If the user does not exist, create them.
       if (e.code === 'auth/user-not-found' || e.code === 'auth/invalid-credential') {
         try {
-          const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+          const userCredential = await createUserWithEmailAndPassword(auth, lowerCaseEmail, password);
           await handleAuthSuccess(userCredential);
         } catch (e2: any) {
-           if (e2.code === 'auth/email-already-in-use') {
-             setError("Incorrect password. Please try again.");
-           } else {
-             setError(e2.message);
-           }
+           setError(`An unexpected error occurred during sign-up: ${e2.message}`);
         }
       } else {
-          setError(e.message);
+          setError(`An unexpected error occurred during sign-in: ${e.message}`);
       }
     } finally {
       setIsSigningIn(false);
@@ -97,8 +116,8 @@ export default function LoginPage() {
         </div>
         <div className="rounded-lg border bg-card text-card-foreground shadow-sm">
           <div className="flex flex-col space-y-1.5 p-6">
-            <h3 className="text-2xl font-semibold leading-none tracking-tight text-center">Welcome Back</h3>
-            <p className="text-sm text-muted-foreground text-center">Sign in or create an account to continue</p>
+            <h3 className="text-2xl font-semibold leading-none tracking-tight text-center">Welcome</h3>
+            <p className="text-sm text-muted-foreground text-center">Sign in to your test account</p>
           </div>
           <div className="p-6 pt-0 space-y-4">
              <div className="space-y-2">
@@ -111,12 +130,12 @@ export default function LoginPage() {
              </div>
              {error && <p className="text-sm text-destructive">{error}</p>}
             <Button onClick={handleSignIn} className="w-full" disabled={isSigningIn}>
-              {isSigningIn ? 'Signing In...' : 'Sign In or Create Account'}
+              {isSigningIn ? 'Signing In...' : 'Sign In'}
             </Button>
           </div>
         </div>
         <div className="mt-4 rounded-lg border bg-card p-4 text-sm text-card-foreground">
-            <h4 className="font-semibold mb-2">Test Accounts (any password):</h4>
+            <h4 className="font-semibold mb-2">Test Accounts (password: "password"):</h4>
             <ul className="list-disc pl-5 text-muted-foreground space-y-1">
                 <li><span className="font-medium text-foreground">Free Tier:</span> user@test.com</li>
                 <li><span className="font-medium text-foreground">Standard Tier:</span> standard@test.com</li>

@@ -86,7 +86,7 @@ export default function LoginPage() {
   };
 
   if (isUserLoading || user) {
-    return null; // Or a loading spinner
+    return null;
   }
 
   return (

@@ -22,7 +22,6 @@ export default function DashboardPage() {
   const [usageLimit, setUsageLimit] = useState(0);
   const [conversationsToday, setConversationsToday] = useState(0);
   
-  // Fetch today's usage
   const today = format(new Date(), 'yyyy-MM-dd');
   const dailyUsageDocRef = useMemoFirebase(() => {
       if (!firestore || !authUser?.uid) return null;
@@ -47,10 +46,6 @@ export default function DashboardPage() {
           setUser(fetchedUser);
           setUsageLimit(getTierLimit(fetchedUser.tier));
         } else {
-          // This case might happen if the user doc isn't created yet
-          // Or if there's a race condition.
-          // For now, we can wait for it to be created.
-          // A more robust solution could involve a retry mechanism.
         }
       }
     }

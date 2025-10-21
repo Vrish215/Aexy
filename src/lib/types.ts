@@ -12,12 +12,12 @@ export interface User {
   streak: number;
   level: string;
   avatar: string;
-  lastActiveDate?: string; // YYYY-MM-DD
+  lastActiveDate?: string; 
 }
 
 export interface DailyUsage {
     id: string;
-    date: string; // YYYY-MM-DD
+    date: string; 
     conversationsCount: number;
 }
 

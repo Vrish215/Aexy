@@ -57,7 +57,7 @@ const scenarios: Scenario[] = [
 const tierLimits: Record<Tier, number> = {
   FREE: 3,
   STANDARD: 15,
-  PREMIUM: 999, // Effectively unlimited
+  PREMIUM: 999,
 };
 
 

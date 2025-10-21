@@ -1,13 +1,5 @@
 'use server';
 
-/**
- * @fileOverview Summarizes a conversation and provides scores for fluency, grammar, and vocabulary, along with a text summary and suggestions.
- *
- * - summarizeConversation - A function that handles the conversation summarization process.
- * - SummarizeConversationInput - The input type for the summarizeConversation function.
- * - SummarizeConversationOutput - The return type for the summarizeConversation function.
- */
-
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 

@@ -78,7 +78,6 @@ export default function ConversationPage() {
         };
         setMessages([initialMessage]);
         
-        // Create conversation in Firestore
         const convoCollection = collection(firestore, 'users', authUser.uid, 'conversations');
         const convoPromise = addDocumentNonBlocking(convoCollection, {
           userId: authUser.uid,
@@ -170,7 +169,6 @@ export default function ConversationPage() {
             createdAt: serverTimestamp(),
         });
         
-        // Update conversation document with last message
         const convoDoc = doc(firestore, 'users', authUser.uid, 'conversations', conversationId);
         updateDocumentNonBlocking(convoDoc, {
             'lastMessage.role': 'ai',
@@ -210,14 +208,12 @@ export default function ConversationPage() {
             const result = await summarizeConversation({ conversationHistory });
             setSummary(result);
             
-            // --- Update Conversation with summary ---
             updateDocumentNonBlocking(convoDocRef, {
               status: 'ended',
               endedAt: serverTimestamp(),
               summary: result,
            });
 
-            // --- Daily Usage and Streak Logic ---
             const today = new Date();
             const todayStr = format(today, 'yyyy-MM-dd');
             const yesterdayStr = format(subDays(today, 1), 'yyyy-MM-dd');
@@ -236,7 +232,6 @@ export default function ConversationPage() {
               }
               const userData = userDoc.data() as User;
 
-              // 1. Update Daily Usage
               if (!dailyUsageDoc.exists()) {
                 transaction.set(dailyUsageDocRef, { 
                   date: todayStr,
@@ -249,19 +244,17 @@ export default function ConversationPage() {
                 });
               }
 
-              // 2. Update Streak
               const lastActiveDate = userData.lastActiveDate;
               let newStreak = userData.streak || 0;
 
               if (lastActiveDate) {
                   if(lastActiveDate === yesterdayStr) {
-                      newStreak += 1; // It's a new consecutive day
+                      newStreak += 1;
                   } else if (lastActiveDate !== todayStr) {
-                      newStreak = 1; // It's not today or yesterday, reset streak
+                      newStreak = 1;
                   }
-                  // If lastActiveDate is today, do nothing to the streak
               } else {
-                  newStreak = 1; // First activity
+                  newStreak = 1;
               }
               
               transaction.update(userDocRef, {

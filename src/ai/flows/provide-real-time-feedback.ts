@@ -1,11 +1,4 @@
 'use server';
-/**
- * @fileOverview This file defines a Genkit flow for providing real-time feedback on grammar.
- *
- * - provideRealTimeFeedback - A function that processes user messages and returns AI-generated feedback.
- * - RealTimeFeedbackInput - The input type for the provideRealTimeFeedback function.
- * - RealTimeFeedbackOutput - The return type for the provideRealTimeFeedback function.
- */
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';

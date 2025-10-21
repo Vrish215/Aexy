@@ -14,12 +14,14 @@ import { useToast } from '@/hooks/use-toast';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { ConversationSummaryCard } from '@/components/conversation/ConversationSummary';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useUser, useFirestore, addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
+import { useUser, useFirestore } from '@/firebase';
+import { addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { useRouter } from 'next/navigation';
 import { collection, doc, serverTimestamp, getDoc } from 'firebase/firestore';
 
 export default function ConversationPage({ params }: { params: { scenarioId: string } }) {
-  const { scenarioId: scenarioIdParam } = params;
+  const promise = use(Promise.resolve(params));
+  const { scenarioId: scenarioIdParam } = promise;
   
   const { user: authUser, isUserLoading } = useUser();
   const firestore = useFirestore();

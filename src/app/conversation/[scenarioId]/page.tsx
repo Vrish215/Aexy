@@ -180,10 +180,18 @@ export default function ConversationPage() {
 
       } catch (error) {
         console.error('AI feedback error:', error);
+        const errorMessage: Message = {
+          id: `err-${Date.now()}`,
+          role: 'ai',
+          content: "I'm having trouble connecting right now. Please try sending your message again.",
+          timestamp: new Date().toISOString(),
+          avatar: aiAvatar,
+        };
+        setMessages((prev) => [...prev, errorMessage]);
         toast({
           variant: 'destructive',
-          title: 'Uh oh! Something went wrong.',
-          description: 'There was a problem with the AI. Please try again.',
+          title: 'Uh oh! AI connection issue.',
+          description: 'There was a problem reaching the AI. Please try again.',
         });
       } finally {
         setIsAiTyping(false);

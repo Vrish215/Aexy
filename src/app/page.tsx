@@ -66,20 +66,22 @@ export default function LoginPage() {
     const lowerCaseEmail = email.toLowerCase();
 
     try {
-      // First, try to sign in. This checks against the actual Firebase Auth data.
       const userCredential = await signInWithEmailAndPassword(auth, lowerCaseEmail, password);
       await handleAuthSuccess(userCredential);
     } catch (e: any) {
-      // If the user does not exist or credentials are wrong, try to create them.
-      if (e.code === 'auth/user-not-found' || e.code === 'auth/invalid-credential') {
+      if (e.code === 'auth/user-not-found') {
+        // If user does not exist, create a new account
         try {
           const userCredential = await createUserWithEmailAndPassword(auth, lowerCaseEmail, password);
           await handleAuthSuccess(userCredential);
         } catch (e2: any) {
            setError(`An unexpected error occurred during sign-up: ${e2.message}`);
         }
-      } else {
-          setError(`An unexpected error occurred during sign-in: ${e.message}`);
+      } else if (e.code === 'auth/wrong-password' || e.code === 'auth/invalid-credential') {
+          setError('Invalid email or password. Please try again.');
+      }
+      else {
+          setError(`An unexpected error occurred: ${e.message}`);
       }
     } finally {
       setIsSigningIn(false);

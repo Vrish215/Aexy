@@ -120,7 +120,7 @@
         },
         "status": {
           "type": "string",
-          "description": "Status of the conversation (active, ended)."
+          "description": "Status of the conversation (e.g., active, ended)."
         },
         "startedAt": {
           "type": "string",
@@ -129,12 +129,11 @@
         },
         "endedAt": {
           "type": "string",
-          "description": "Timestamp indicating when the conversation ended.",
+          "description": "Timestamp indicating when the conversation ended (if applicable).",
           "format": "date-time"
         }
       },
       "required": [
-        "id",
         "userId",
         "scenarioId",
         "startedAt"
@@ -156,16 +155,19 @@
         },
         "role": {
           "type": "string",
-          "description": "Role of the message sender (user or ai)."
+          "description": "Role of the message sender (user or ai).",
+          "enum": [
+            "user",
+            "ai"
+          ]
         },
         "content": {
           "type": "string",
           "description": "Content of the message."
         },
         "feedback": {
-          "type": "string",
-          "description": "Feedback on the message (grammar, pronunciation).",
-          "format": "json"
+          "type": "object",
+          "description": "Feedback on the message (grammar, pronunciation)."
         },
         "createdAt": {
           "type": "string",
@@ -174,7 +176,6 @@
         }
       },
       "required": [
-        "id",
         "conversationId",
         "role",
         "content",
@@ -189,108 +190,35 @@
     ]
   },
   "firestore": {
-    "structure": [
-      {
-        "path": "/users/{userId}",
-        "definition": {
-          "entityName": "User",
-          "schema": {
-            "$ref": "#/backend/entities/User"
-          },
-          "description": "Stores user profiles.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "Unique identifier for the user."
-            }
-          ]
-        }
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/User"
       },
-      {
-        "path": "/users/{userId}/daily_usage/{dailyUsageId}",
-        "definition": {
-          "entityName": "DailyUsage",
-          "schema": {
-            "$ref": "#/backend/entities/DailyUsage"
-          },
-          "description": "Tracks daily conversation usage for a user. Includes denormalized 'userId' for authorization independence.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "Unique identifier for the user."
-            },
-            {
-              "name": "dailyUsageId",
-              "description": "Unique identifier for the daily usage record."
-            }
-          ]
-        }
+      "description": "Stores user profiles."
+    },
+    "/users/{userId}/daily_usage/{dailyUsageId}": {
+      "schema": {
+        "$ref": "#/entities/DailyUsage"
       },
-      {
-        "path": "/users/{userId}/subscriptions/{subscriptionId}",
-        "definition": {
-          "entityName": "Subscription",
-          "schema": {
-            "$ref": "#/backend/entities/Subscription"
-          },
-          "description": "Stores subscription information for each user. Includes denormalized 'userId' for authorization independence.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "Unique identifier for the user."
-            },
-            {
-              "name": "subscriptionId",
-              "description": "Unique identifier for the subscription."
-            }
-          ]
-        }
+      "description": "Tracks daily conversation usage for a user."
+    },
+    "/users/{userId}/subscriptions/{subscriptionId}": {
+      "schema": {
+        "$ref": "#/entities/Subscription"
       },
-      {
-        "path": "/users/{userId}/conversations/{conversationId}",
-        "definition": {
-          "entityName": "Conversation",
-          "schema": {
-            "$ref": "#/backend/entities/Conversation"
-          },
-          "description": "Represents individual conversations. Includes denormalized 'userId' for authorization independence.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "Unique identifier for the user."
-            },
-            {
-              "name": "conversationId",
-              "description": "Unique identifier for the conversation."
-            }
-          ]
-        }
+      "description": "Stores subscription information for each user."
+    },
+    "/users/{userId}/conversations/{conversationId}": {
+      "schema": {
+        "$ref": "#/entities/Conversation"
       },
-      {
-        "path": "/users/{userId}/conversations/{conversationId}/messages/{messageId}",
-        "definition": {
-          "entityName": "Message",
-          "schema": {
-            "$ref": "#/backend/entities/Message"
-          },
-          "description": "Stores messages within each conversation.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "Unique identifier for the user."
-            },
-            {
-              "name": "conversationId",
-              "description": "Unique identifier for the conversation."
-            },
-            {
-              "name": "messageId",
-              "description": "Unique identifier for the message."
-            }
-          ]
-        }
-      }
-    ],
-    "reasoning": "This Firestore structure is designed to support the Aexy English learning app, focusing on conversations, user subscriptions, and daily usage tracking. The structure prioritizes authorization independence, clarity, and scalability.\n\n**Authorization Independence:**\n\n*   Ownership is enforced using path-based rules (e.g., `/users/{userId}/conversations/{conversationId}`).\n*   Authorization data (such as user roles or subscription status) that might affect access to conversations or messages are denormalized directly into the DailyUsage documents. While the assignment has no roles associated with daily usage, if roles are added in the future, the design anticipates it.\n\n**QAPs Support:**\n\n*   **Secure Lists:** Using path-based ownership, listing operations are naturally scoped to the user's data. Security rules can efficiently enforce that a user can only list conversations or messages that belong to them.\n\n**Structure Explanation:**\n\n*   `/users/{userId}`: Contains user profiles. All other data are stored under this collection.\n*   `/users/{userId}/daily_usage/{dailyUsageId}`: Tracks the number of conversations started by a user on a given date. This supports limiting conversation starts based on tier. The `userId` is denormalized to ensure authorization independence. The document ID could simply be the date.\n*   `/users/{userId}/subscriptions/{subscriptionId}`: Stores subscription information for each user. Again, `userId` is denormalized.\n*   `/users/{userId}/conversations/{conversationId}`: Represents individual conversations. `userId` is denormalized to maintain ownership.\n*   `/users/{userId}/conversations/{conversationId}/messages/{messageId}`: Stores messages within each conversation. This structure ensures that only the user who owns the conversation can access the messages.\n\nThis design enforces clear ownership and allows for secure and scalable querying based on user identity."
+      "description": "Represents individual conversations for a user."
+    },
+    "/users/{userId}/conversations/{conversationId}/messages/{messageId}": {
+      "schema": {
+        "$ref": "#/entities/Message"
+      },
+      "description": "Stores messages within each conversation."
+    }
   }
 }

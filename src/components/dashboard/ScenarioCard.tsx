@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { Clock, Lock, Zap } from 'lucide-react';
-import type { Scenario, User } from '@/lib/types';
+import type { Scenario, Tier, User } from '@/lib/types';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -17,6 +17,12 @@ import {
 import { UpgradeModal } from './UpgradeModal';
 import { useState } from 'react';
 
+const tierRanks: Record<Tier, number> = {
+  'FREE': 0,
+  'STANDARD': 1,
+  'PREMIUM': 2,
+};
+
 interface ScenarioCardProps {
   scenario: Scenario;
   user: User;
@@ -25,15 +31,29 @@ interface ScenarioCardProps {
 
 export function ScenarioCard({ scenario, user, limit }: ScenarioCardProps) {
   const [isUpgradeModalOpen, setIsUpgradeModalOpen] = useState(false);
-  const isPremiumLocked = scenario.isPremium && user.tier === 'FREE';
+  
+  const userTierRank = tierRanks[user.tier];
+  const requiredTierRank = scenario.requiredTier ? tierRanks[scenario.requiredTier] : 0;
+  
+  const isTierLocked = userTierRank < requiredTierRank;
   const isUsageLocked = user.conversationsToday >= limit;
-  const isLocked = isPremiumLocked || isUsageLocked;
+  const isLocked = isTierLocked || isUsageLocked;
 
   const handleStartClick = (e: React.MouseEvent) => {
-    if (isPremiumLocked) {
+    if (isTierLocked) {
       e.preventDefault();
       setIsUpgradeModalOpen(true);
     }
+  };
+
+  const getLockMessage = () => {
+    if (isUsageLocked && !isTierLocked) {
+      return 'Limit Reached';
+    }
+    if (isTierLocked) {
+      return `Requires ${scenario.requiredTier}`;
+    }
+    return 'Start Conversation';
   };
 
   return (
@@ -47,10 +67,10 @@ export function ScenarioCard({ scenario, user, limit }: ScenarioCardProps) {
             className="object-cover"
             data-ai-hint={scenario.image.hint}
           />
-          {isPremiumLocked && (
+          {isTierLocked && (
              <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
               <Badge variant="destructive" className="gap-2 text-lg">
-                <Lock className="h-4 w-4"/> Premium
+                <Lock className="h-4 w-4"/> {scenario.requiredTier}
               </Badge>
             </div>
           )}
@@ -79,28 +99,24 @@ export function ScenarioCard({ scenario, user, limit }: ScenarioCardProps) {
           <Button
             asChild={!isLocked}
             className="w-full"
-            disabled={isUsageLocked && !isPremiumLocked}
+            disabled={isUsageLocked && !isTierLocked}
             onClick={handleStartClick}
             aria-disabled={isLocked}
           >
-            {isLocked && !isPremiumLocked ? (
-              <span>Limit Reached</span>
+            {isLocked ? (
+               <>
+                <Lock className="mr-2 h-4 w-4" />
+                <span>{getLockMessage()}</span>
+               </>
             ) : (
               <Link href={`/conversation/${scenario.id}`}>
-                {isPremiumLocked ? (
-                  <>
-                    <Lock className="mr-2 h-4 w-4" />
-                    Upgrade to Start
-                  </>
-                ) : (
-                  'Start Conversation'
-                )}
+                Start Conversation
               </Link>
             )}
           </Button>
         </CardFooter>
       </Card>
-      {isPremiumLocked && <UpgradeModal isOpen={isUpgradeModalOpen} onOpenChange={setIsUpgradeModalOpen} />}
+      {isTierLocked && <UpgradeModal isOpen={isUpgradeModalOpen} onOpenChange={setIsUpgradeModalOpen} />}
     </>
   );
 }

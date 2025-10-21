@@ -19,6 +19,7 @@ export interface Scenario {
   difficulty: 'Beginner' | 'Intermediate' | 'Advanced';
   duration: string;
   isPremium: boolean;
+  requiredTier?: Tier;
   initialPrompt: string;
   image: {
     src: string;

@@ -8,6 +8,7 @@ const scenarios: Scenario[] = [
     difficulty: 'Intermediate',
     duration: '10 min',
     isPremium: false,
+    requiredTier: 'STANDARD',
     initialPrompt: 'Hi! I\'m your interviewer today. Please, tell me a little bit about yourself.',
     image: {
       src: PlaceHolderImages.find(img => img.id === 'job-interview')?.imageUrl || '',
@@ -32,37 +33,14 @@ const scenarios: Scenario[] = [
     difficulty: 'Advanced',
     duration: '15 min',
     isPremium: true,
+    requiredTier: 'PREMIUM',
     initialPrompt: 'Thank you for meeting with me. Let\'s discuss the terms of our potential partnership.',
     image: {
       src: PlaceHolderImages.find(img => img.id === 'business-negotiation')?.imageUrl || '',
       hint: PlaceHolderImages.find(img => img.id === 'business-negotiation')?.imageHint || '',
     }
   },
-    {
-    id: 4,
-    title: 'First Date',
-    difficulty: 'Beginner',
-    duration: '10 min',
-    isPremium: false,
-    initialPrompt: 'Hi, it\'s great to finally meet you in person! How has your day been so far?',
-     image: {
-      src: PlaceHolderImages.find(img => img.id === 'first-date')?.imageUrl || '',
-      hint: PlaceHolderImages.find(img => img.id === 'first-date')?.imageHint || '',
-    }
-  },
   {
-    id: 5,
-    title: 'Doctor\'s Appointment',
-    difficulty: 'Intermediate',
-    duration: '10 min',
-    isPremium: true,
-    initialPrompt: 'Good morning. I\'m Dr. Smith. What seems to be the problem today?',
-    image: {
-      src: PlaceHolderImages.find(img => img.id === 'doctor-appointment')?.imageUrl || '',
-      hint: PlaceHolderImages.find(img => img.id === 'doctor-appointment')?.imageHint || '',
-    }
-  },
-    {
     id: 6,
     title: 'Travel Planning',
     difficulty: 'Intermediate',

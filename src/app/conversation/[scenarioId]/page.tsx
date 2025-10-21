@@ -20,7 +20,7 @@ import { useRouter } from 'next/navigation';
 import { collection, doc, serverTimestamp, getDoc } from 'firebase/firestore';
 
 export default function ConversationPage({ params }: { params: { scenarioId: string } }) {
-  const { scenarioId: scenarioIdParam } = params;
+  const { scenarioId: scenarioIdParam } = use(Promise.resolve(params));
   
   const { user: authUser, isUserLoading } = useUser();
   const firestore = useFirestore();
@@ -204,7 +204,7 @@ export default function ConversationPage({ params }: { params: { scenarioId: str
             setSummary(result);
             
             // Increment conversationsToday for the user
-            const userDoc = doc(firestore, 'users', authUser.uid);
+            const userDoc = doc(firestore, authUser.uid);
             const userSnap = await getDoc(userDoc);
             if (userSnap.exists()) {
                 const currentCount = userSnap.data().conversationsToday || 0;

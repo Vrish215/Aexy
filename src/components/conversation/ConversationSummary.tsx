@@ -47,7 +47,7 @@ export function ConversationSummaryCard({ summary, isOpen, onOpenChange }: Conve
 
   const handleDone = () => {
     onOpenChange(false);
-    router.push('/');
+    router.push('/dashboard');
   }
 
   return (

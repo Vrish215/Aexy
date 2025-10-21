@@ -13,7 +13,7 @@ export function ConversationHeader({ scenarioTitle, onEndConversation }: Convers
   return (
     <header className="sticky top-0 z-10 flex h-16 items-center justify-between gap-4 border-b bg-background px-4 md:px-6">
       <Button variant="ghost" size="icon" asChild>
-        <Link href="/">
+        <Link href="/dashboard">
           <ArrowLeft className="h-5 w-5" />
           <span className="sr-only">Back to Dashboard</span>
         </Link>

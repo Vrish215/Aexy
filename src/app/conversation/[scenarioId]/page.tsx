@@ -41,14 +41,14 @@ export default function ConversationPage({ params }: { params: { scenarioId: str
 
   useEffect(() => {
      if (!isUserLoading && !authUser) {
-      router.push('/login');
+      router.push('/');
     }
   }, [authUser, isUserLoading, router]);
   
   useEffect(() => {
     const scenarioId = parseInt(scenarioIdParam, 10);
     if (isNaN(scenarioId)) {
-      router.push('/');
+      router.push('/dashboard');
       return;
     }
     
@@ -94,7 +94,7 @@ export default function ConversationPage({ params }: { params: { scenarioId: str
         });
         
       } else {
-         router.push('/');
+         router.push('/dashboard');
       }
     }
 
@@ -265,7 +265,7 @@ export default function ConversationPage({ params }: { params: { scenarioId: str
       </footer>
       
       {summary && (
-        <ConversationSummaryCard summary={summary} isOpen={!!summary} onOpenChange={() => { setSummary(null); router.push('/') }} />
+        <ConversationSummaryCard summary={summary} isOpen={!!summary} onOpenChange={() => { setSummary(null); router.push('/dashboard') }} />
       )}
     </div>
   );

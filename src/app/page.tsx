@@ -1,141 +1,154 @@
 'use client';
 
-import { getScenarios, getTierLimit } from '@/lib/data';
-import { DashboardHeader } from '@/components/dashboard/DashboardHeader';
-import { ScenarioCard } from '@/components/dashboard/ScenarioCard';
+import { useAuth } from '@/firebase';
 import { Logo } from '@/components/logo';
+import { GoogleAuthProvider } from 'firebase/auth';
 import { useEffect, useState } from 'react';
-import type { Scenario, User, Conversation, Tier } from '@/lib/types';
-import { Skeleton } from '@/components/ui/skeleton';
-import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { setDoc } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
-import { collection, query, orderBy, limit, doc, getDoc } from 'firebase/firestore';
+import { useUser } from '@/firebase';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { signInWithEmailAndPassword, createUserWithEmailAndPassword, signInWithPopup } from 'firebase/auth';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { useFirestore } from '@/firebase';
+import type { Tier, User } from '@/lib/types';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
-import { ConversationHistoryCard } from '@/components/dashboard/ConversationHistoryCard';
-import { Separator } from '@/components/ui/separator';
 
-export default function DashboardPage() {
-  const { user: authUser, isUserLoading } = useUser();
+export default function LoginPage() {
+  const auth = useAuth();
   const firestore = useFirestore();
   const router = useRouter();
+  const { user, isUserLoading } = useUser();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [isSigningIn, setIsSigningIn] = useState(false);
 
-  const [user, setUser] = useState<User | null>(null);
-  const [scenarios, setScenarios] = useState<Scenario[]>([]);
-  const [usageLimit, setUsageLimit] = useState(0);
-
-  const conversationsQuery = useMemoFirebase(() => {
-    if (!firestore || !authUser?.uid) return null;
-    return query(
-      collection(firestore, 'users', authUser.uid, 'conversations'),
-      orderBy('startedAt', 'desc'),
-      limit(5)
-    );
-  }, [firestore, authUser?.uid]);
-
-  const { data: conversations, isLoading: conversationsLoading } = useCollection<Conversation>(conversationsQuery);
-  
   useEffect(() => {
-    if (!isUserLoading && !authUser) {
-      router.push('/login');
+    if (!isUserLoading && user) {
+      router.push('/dashboard');
     }
-  }, [authUser, isUserLoading, router]);
+  }, [user, isUserLoading, router]);
 
-  useEffect(() => {
-    async function loadData() {
-      if (authUser && firestore) {
-        const userRef = doc(firestore, 'users', authUser.uid);
-        const userSnap = await getDoc(userRef);
-        
-        let fetchedUser: User;
-        if (userSnap.exists()) {
-          fetchedUser = userSnap.data() as User;
-        } else {
-          // Determine tier based on email for new users
-          let tier: Tier = 'FREE';
-          if (authUser.email?.toLowerCase() === 'premium@test.com') {
-            tier = 'PREMIUM';
-          } else if (authUser.email?.toLowerCase() === 'standard@test.com') {
-            tier = 'STANDARD';
-          }
+  const handleAuthSuccess = async (userCredential: any) => {
+    if (!firestore) return;
+    const loggedInUser = userCredential.user;
+    const userRef = doc(firestore, 'users', loggedInUser.uid);
+    const userSnap = await getDoc(userRef);
 
-          // Create a default user profile if it doesn't exist
-          fetchedUser = {
-            id: authUser.uid,
-            email: authUser.email,
-            tier: tier,
-            conversationsToday: 0,
-            streak: 0,
-            level: 'Beginner',
-            avatar: PlaceHolderImages.find(img => img.id === 'user-avatar')?.imageUrl || '',
-          };
-          await setDoc(userRef, fetchedUser);
-        }
-        setUser(fetchedUser);
-        setUsageLimit(getTierLimit(fetchedUser.tier));
+    if (!userSnap.exists()) {
+      let tier: Tier = 'FREE';
+      if (loggedInUser.email?.toLowerCase() === 'premium@test.com') {
+        tier = 'PREMIUM';
+      } else if (loggedInUser.email?.toLowerCase() === 'standard@test.com') {
+        tier = 'STANDARD';
       }
-
-      const fetchedScenarios = await getScenarios();
-      setScenarios(fetchedScenarios);
+      
+      const newUser: User = {
+        id: loggedInUser.uid,
+        email: loggedInUser.email,
+        tier: tier,
+        conversationsToday: 0,
+        streak: 0,
+        level: 'Beginner',
+        avatar: PlaceHolderImages.find(img => img.id === 'user-avatar')?.imageUrl || '',
+      };
+      await setDoc(userRef, newUser);
     }
-    
-    if (authUser && firestore) {
-      loadData();
-    }
-  }, [authUser, firestore]);
+    router.push('/dashboard');
+  }
 
-  if (isUserLoading || !user) {
-    return (
-        <div className="flex min-h-screen w-full flex-col">
-            <header className="sticky top-0 z-10 flex h-16 items-center gap-4 border-b bg-background/80 px-4 backdrop-blur-sm md:px-6">
-                <Logo />
-                <div className="ml-auto flex items-center gap-4">
-                    <Skeleton className="h-8 w-24" />
-                    <Skeleton className="h-8 w-8" />
-                </div>
-            </header>
-            <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8">
-                <div className="flex items-center">
-                    <Skeleton className="h-8 w-48" />
-                </div>
-                <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                    {[...Array(4)].map((_, i) => <Skeleton key={i} className="h-80 w-full" />)}
-                </div>
-            </main>
-        </div>
-    )
+  const handleSignIn = async () => {
+    if (!auth) return;
+    setIsSigningIn(true);
+    setError(null);
+    try {
+      const userCredential = await signInWithEmailAndPassword(auth, email, password);
+      await handleAuthSuccess(userCredential);
+    } catch (e: any) {
+      if (e.code === 'auth/user-not-found') {
+        try {
+          const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+          await handleAuthSuccess(userCredential);
+        } catch (e2: any) {
+          setError(e2.message);
+        }
+      } else {
+          setError(e.message);
+      }
+    } finally {
+      setIsSigningIn(false);
+    }
+  };
+
+  const handleGoogleSignIn = async () => {
+    if (!auth) return;
+    setIsSigningIn(true);
+    setError(null);
+    try {
+      const provider = new GoogleAuthProvider();
+      const userCredential = await signInWithPopup(auth, provider);
+      await handleAuthSuccess(userCredential);
+    } catch (e: any) {
+      setError(e.message);
+    } finally {
+      setIsSigningIn(false);
+    }
+  };
+
+  if (isUserLoading || user) {
+    return null; // Or a loading spinner
   }
 
   return (
-    <div className="flex min-h-screen w-full flex-col">
-      <header className="sticky top-0 z-10 flex h-16 items-center gap-4 border-b bg-background/80 px-4 backdrop-blur-sm md:px-6">
-        <Logo />
-        <DashboardHeader user={user} limit={usageLimit} />
-      </header>
-      <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8">
-        <div className="flex items-center">
-          <h1 className="font-headline text-2xl font-semibold md:text-3xl">Daily Practice</h1>
+    <div className="flex min-h-screen flex-col items-center justify-center bg-background p-4">
+      <div className="w-full max-w-md">
+        <div className="mb-8 flex justify-center">
+          <Logo />
         </div>
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {scenarios.map((scenario) => (
-            <ScenarioCard key={scenario.id} scenario={scenario} user={user} limit={usageLimit} />
-          ))}
+        <div className="rounded-lg border bg-card text-card-foreground shadow-sm">
+          <div className="flex flex-col space-y-1.5 p-6">
+            <h3 className="text-2xl font-semibold leading-none tracking-tight text-center">Welcome Back</h3>
+            <p className="text-sm text-muted-foreground text-center">Sign in or create an account to continue</p>
+          </div>
+          <div className="p-6 pt-0 space-y-4">
+             <div className="space-y-2">
+                <Label htmlFor="email">Email</Label>
+                <Input id="email" type="email" placeholder="m@example.com" value={email} onChange={(e) => setEmail(e.target.value)} disabled={isSigningIn} />
+             </div>
+             <div className="space-y-2">
+                <Label htmlFor="password">Password</Label>
+                <Input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} disabled={isSigningIn} />
+             </div>
+             {error && <p className="text-sm text-destructive">{error}</p>}
+            <Button onClick={handleSignIn} className="w-full" disabled={isSigningIn}>
+              {isSigningIn ? 'Signing In...' : 'Sign In with Email'}
+            </Button>
+            <div className="relative">
+                <div className="absolute inset-0 flex items-center">
+                    <span className="w-full border-t" />
+                </div>
+                <div className="relative flex justify-center text-xs uppercase">
+                    <span className="bg-card px-2 text-muted-foreground">
+                    Or continue with
+                    </span>
+                </div>
+            </div>
+            <Button variant="outline" className="w-full" onClick={handleGoogleSignIn} disabled={isSigningIn}>
+                Google
+            </Button>
+          </div>
         </div>
-
-        {conversations && conversations.length > 0 && (
-          <>
-            <Separator className="my-4" />
-            <div className="flex items-center">
-              <h1 className="font-headline text-2xl font-semibold md:text-3xl">Recent Conversations</h1>
-            </div>
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {conversations.map((convo) => (
-                <ConversationHistoryCard key={convo.id} conversation={convo} />
-              ))}
-            </div>
-          </>
-        )}
-      </main>
+        <div className="mt-4 rounded-lg border bg-card p-4 text-sm text-card-foreground">
+            <h4 className="font-semibold mb-2">Test Accounts (any password):</h4>
+            <ul className="list-disc pl-5 text-muted-foreground space-y-1">
+                <li><span className="font-medium text-foreground">Free Tier:</span> user@test.com</li>
+                <li><span className="font-medium text-foreground">Standard Tier:</span> standard@test.com</li>
+                <li><span className="font-medium text-foreground">Premium Tier:</span> premium@test.com</li>
+            </ul>
+        </div>
+      </div>
     </div>
   );
 }

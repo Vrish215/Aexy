@@ -7,10 +7,16 @@ export interface User {
   id: string;
   email: string | null;
   tier: Tier;
-  conversationsToday: number;
+  // conversationsToday is now derived from the daily_usage collection
   streak: number;
   level: string;
   avatar: string;
+}
+
+export interface DailyUsage {
+    id: string;
+    date: string; // YYYY-MM-DD
+    conversationsCount: number;
 }
 
 export interface Scenario {

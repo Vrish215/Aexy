@@ -10,10 +10,11 @@ import { useAuth } from '@/firebase';
 interface DashboardHeaderProps {
   user: User;
   limit: number;
+  conversationsToday: number;
 }
 
-export function DashboardHeader({ user, limit }: DashboardHeaderProps) {
-  const progress = (user.conversationsToday / limit) * 100;
+export function DashboardHeader({ user, limit, conversationsToday }: DashboardHeaderProps) {
+  const progress = (conversationsToday / limit) * 100;
   const auth = useAuth();
 
   return (
@@ -40,7 +41,7 @@ export function DashboardHeader({ user, limit }: DashboardHeaderProps) {
                 <div className="w-full">
                   <Progress value={progress} className="h-2" />
                   <p className="text-xs text-muted-foreground text-center mt-1">
-                    {user.conversationsToday}/{limit} conversations
+                    {conversationsToday}/{limit} conversations
                   </p>
                 </div>
               </div>

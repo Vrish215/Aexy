@@ -17,7 +17,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useUser, useFirestore } from '@/firebase';
 import { addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { useRouter } from 'next/navigation';
-import { collection, doc, serverTimestamp, getDoc } from 'firebase/firestore';
+import { collection, doc, serverTimestamp, getDoc, runTransaction, increment } from 'firebase/firestore';
+import { format } from 'date-fns';
 
 export default function ConversationPage({ params }: { params: { scenarioId: string } }) {
   const { scenarioId: scenarioIdParam } = params;
@@ -204,18 +205,26 @@ export default function ConversationPage({ params }: { params: { scenarioId: str
             const result = await summarizeConversation({ conversationHistory });
             setSummary(result);
             
-            // Increment conversationsToday for the user
-            const userDoc = doc(firestore, 'users', authUser.uid);
-            const userSnap = await getDoc(userDoc);
-            if (userSnap.exists()) {
-                const currentCount = userSnap.data().conversationsToday || 0;
-                updateDocumentNonBlocking(userDoc, {
-                    conversationsToday: currentCount + 1
+            // Increment daily usage count
+            const today = format(new Date(), 'yyyy-MM-dd');
+            const dailyUsageDocRef = doc(firestore, 'users', authUser.uid, 'daily_usage', today);
+            
+            await runTransaction(firestore, async (transaction) => {
+              const dailyUsageDoc = await transaction.get(dailyUsageDocRef);
+              if (!dailyUsageDoc.exists()) {
+                transaction.set(dailyUsageDocRef, { 
+                  date: today,
+                  conversationsCount: 1 
                 });
-            }
+              } else {
+                transaction.update(dailyUsageDocRef, { 
+                  conversationsCount: increment(1) 
+                });
+              }
+            });
 
         } catch (error) {
-            console.error('AI summary error:', error);
+            console.error('AI summary or usage update error:', error);
             toast({
                 variant: 'destructive',
                 title: 'Could not generate summary.',

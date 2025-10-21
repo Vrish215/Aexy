@@ -5,14 +5,15 @@ import { DashboardHeader } from '@/components/dashboard/DashboardHeader';
 import { ScenarioCard } from '@/components/dashboard/ScenarioCard';
 import { Logo } from '@/components/logo';
 import { useEffect, useState } from 'react';
-import type { Scenario, User, Conversation } from '@/lib/types';
+import type { Scenario, User, Conversation, DailyUsage } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { useUser, useFirestore, useCollection, useDoc, useMemoFirebase } from '@/firebase';
 import { useRouter } from 'next/navigation';
 import { collection, query, orderBy, limit, doc, getDoc } from 'firebase/firestore';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { ConversationHistoryCard } from '@/components/dashboard/ConversationHistoryCard';
 import { Separator } from '@/components/ui/separator';
+import { format } from 'date-fns';
 
 export default function DashboardPage() {
   const { user: authUser, isUserLoading } = useUser();
@@ -22,7 +23,9 @@ export default function DashboardPage() {
   const [user, setUser] = useState<User | null>(null);
   const [scenarios, setScenarios] = useState<Scenario[]>([]);
   const [usageLimit, setUsageLimit] = useState(0);
+  const [conversationsToday, setConversationsToday] = useState(0);
 
+  // Fetch recent conversations
   const conversationsQuery = useMemoFirebase(() => {
     if (!firestore || !authUser?.uid) return null;
     return query(
@@ -31,9 +34,16 @@ export default function DashboardPage() {
       limit(5)
     );
   }, [firestore, authUser?.uid]);
-
   const { data: conversations, isLoading: conversationsLoading } = useCollection<Conversation>(conversationsQuery);
   
+  // Fetch today's usage
+  const today = format(new Date(), 'yyyy-MM-dd');
+  const dailyUsageDocRef = useMemoFirebase(() => {
+      if (!firestore || !authUser?.uid) return null;
+      return doc(firestore, 'users', authUser.uid, 'daily_usage', today);
+  }, [firestore, authUser?.uid, today]);
+  const { data: dailyUsage, isLoading: dailyUsageLoading } = useDoc<DailyUsage>(dailyUsageDocRef);
+
   useEffect(() => {
     if (!isUserLoading && !authUser) {
       router.push('/');
@@ -41,33 +51,42 @@ export default function DashboardPage() {
   }, [authUser, isUserLoading, router]);
 
   useEffect(() => {
-    async function loadData() {
+    async function loadUserData() {
       if (authUser && firestore) {
         const userRef = doc(firestore, 'users', authUser.uid);
         const userSnap = await getDoc(userRef);
         
-        let fetchedUser: User;
         if (userSnap.exists()) {
-          fetchedUser = userSnap.data() as User;
+          const fetchedUser = userSnap.data() as User;
           setUser(fetchedUser);
           setUsageLimit(getTierLimit(fetchedUser.tier));
         } else {
-           // This case should ideally be handled during sign-up,
-           // but as a fallback, we can redirect to login.
           router.push('/');
         }
       }
-
-      const fetchedScenarios = await getScenarios();
-      setScenarios(fetchedScenarios);
     }
     
     if (authUser && firestore) {
-      loadData();
+      loadUserData();
     }
   }, [authUser, firestore, router]);
+  
+  useEffect(() => {
+      const fetchedScenarios = getScenarios();
+      fetchedScenarios.then(setScenarios);
+  }, []);
 
-  if (isUserLoading || !user) {
+  useEffect(() => {
+      if (dailyUsage) {
+          setConversationsToday(dailyUsage.conversationsCount);
+      } else {
+          setConversationsToday(0);
+      }
+  }, [dailyUsage]);
+
+  const isLoading = isUserLoading || !user || dailyUsageLoading;
+
+  if (isLoading) {
     return (
         <div className="flex min-h-screen w-full flex-col">
             <header className="sticky top-0 z-10 flex h-16 items-center gap-4 border-b bg-background/80 px-4 backdrop-blur-sm md:px-6">
@@ -93,7 +112,7 @@ export default function DashboardPage() {
     <div className="flex min-h-screen w-full flex-col">
       <header className="sticky top-0 z-10 flex h-16 items-center gap-4 border-b bg-background/80 px-4 backdrop-blur-sm md:px-6">
         <Logo />
-        <DashboardHeader user={user} limit={usageLimit} />
+        <DashboardHeader user={user} limit={usageLimit} conversationsToday={conversationsToday} />
       </header>
       <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8">
         <div className="flex items-center">
@@ -101,11 +120,11 @@ export default function DashboardPage() {
         </div>
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {scenarios.map((scenario) => (
-            <ScenarioCard key={scenario.id} scenario={scenario} user={user} limit={usageLimit} />
+            <ScenarioCard key={scenario.id} scenario={scenario} user={user} limit={usageLimit} conversationsToday={conversationsToday} />
           ))}
         </div>
 
-        {conversations && conversations.length > 0 && (
+        {!conversationsLoading && conversations && conversations.length > 0 && (
           <>
             <Separator className="my-4" />
             <div className="flex items-center">

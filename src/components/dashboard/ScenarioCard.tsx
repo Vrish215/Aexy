@@ -27,16 +27,17 @@ interface ScenarioCardProps {
   scenario: Scenario;
   user: User;
   limit: number;
+  conversationsToday: number;
 }
 
-export function ScenarioCard({ scenario, user, limit }: ScenarioCardProps) {
+export function ScenarioCard({ scenario, user, limit, conversationsToday }: ScenarioCardProps) {
   const [isUpgradeModalOpen, setIsUpgradeModalOpen] = useState(false);
   
   const userTierRank = tierRanks[user.tier];
   const requiredTierRank = scenario.requiredTier ? tierRanks[scenario.requiredTier] : 0;
   
   const isTierLocked = userTierRank < requiredTierRank;
-  const isUsageLocked = user.conversationsToday >= limit;
+  const isUsageLocked = conversationsToday >= limit;
   const isLocked = isTierLocked || isUsageLocked;
 
   const handleStartClick = (e: React.MouseEvent) => {

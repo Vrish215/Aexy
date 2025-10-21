@@ -8,7 +8,7 @@ import { useUser } from '@/firebase';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { signInWithEmailAndPassword, createUserWithEmailAndPassword } from 'firebase/auth';
+import { signInWithEmailAndPassword, createUserWithEmailAndPassword, UserCredential } from 'firebase/auth';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { useFirestore } from '@/firebase';
 import type { Tier, User } from '@/lib/types';
@@ -30,7 +30,7 @@ export default function LoginPage() {
     }
   }, [user, isUserLoading, router]);
 
-  const handleAuthSuccess = async (userCredential: any) => {
+  const handleAuthSuccess = async (userCredential: UserCredential) => {
     if (!firestore) return;
     const loggedInUser = userCredential.user;
     const userRef = doc(firestore, 'users', loggedInUser.uid);
